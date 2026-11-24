@@ -1,0 +1,234 @@
+[
+  {
+    "coreIdentifier" : "FreeDOGameCore",
+    "description" : "Panasonic REAL 3DO Interactive Multiplayer FZ-10 v1.59.1.1",
+    "fileName" : "panafz10.bin",
+    "fileSize" : 1048576,
+    "md5" : "51F2F43AE2F3508A14D9F56597E2D3CE",
+    "systemID" : "openemu.system.3do"
+  },
+  {
+    "coreIdentifier" : "ATR800GameCore",
+    "description" : "Atari 5200 BIOS",
+    "fileName" : "5200.rom",
+    "fileSize" : 2048,
+    "md5" : "281F20EA4320404EC820FB7EC0693B38",
+    "systemID" : "openemu.system.5200"
+  },
+  {
+    "coreIdentifier" : "ATR800GameCore",
+    "description" : "Atari XL/XE BASIC rev. C ROM",
+    "fileName" : "ataribas.rom",
+    "fileSize" : 8192,
+    "md5" : "0BAC0C6A50104045D902DF4503A4C30B",
+    "systemID" : "openemu.system.atari8bit"
+  },
+  {
+    "coreIdentifier" : "ATR800GameCore",
+    "description" : "Atari 400/800 OS rev. B ROM (known incorrect dump)",
+    "fileName" : "atariosb.rom",
+    "fileSize" : 10240,
+    "md5" : "A3E8D617C95D08031FE1B20D541434B2",
+    "systemID" : "openemu.system.atari8bit"
+  },
+  {
+    "coreIdentifier" : "ATR800GameCore",
+    "description" : "Atari XL/XE OS rev. 2 ROM",
+    "fileName" : "atarixl.rom",
+    "fileSize" : 16384,
+    "md5" : "06DAAC977823773A3EEA3422FD26A703",
+    "systemID" : "openemu.system.atari8bit"
+  },
+  {
+    "coreIdentifier" : "SMSGameCore",
+    "description" : "ColecoVision BIOS",
+    "fileName" : "coleco.rom",
+    "fileSize" : 8192,
+    "md5" : "2C66F5911E5B42B8EBE113403548EEE7",
+    "systemID" : "openemu.system.colecovision"
+  },
+  {
+    "coreIdentifier" : "NESGameCore",
+    "description" : "Disk System BIOS",
+    "fileName" : "disksys.rom",
+    "fileSize" : 8192,
+    "md5" : "CA30B50F880EB660A320674ED365EF7A",
+    "systemID" : "openemu.system.fds"
+  },
+  {
+    "coreIdentifier" : "BlissGameCore",
+    "description" : "Entertainment Computer System ROM",
+    "fileName" : "ecs.bin",
+    "fileSize" : 24576,
+    "md5" : "2E72A9A2B897D330A35C8B07A6146C52",
+    "systemID" : "openemu.system.intellivision"
+  },
+  {
+    "coreIdentifier" : "BlissGameCore",
+    "description" : "Intellivision Executive BIOS",
+    "fileName" : "exec.bin",
+    "fileSize" : 8192,
+    "md5" : "62E761035CB657903761800F4437B8AF",
+    "systemID" : "openemu.system.intellivision"
+  },
+  {
+    "coreIdentifier" : "BlissGameCore",
+    "description" : "Intellivision Graphics ROM",
+    "fileName" : "grom.bin",
+    "fileSize" : 2048,
+    "md5" : "0CD5946C6473E42E8E4C2137785E427F",
+    "systemID" : "openemu.system.intellivision"
+  },
+  {
+    "coreIdentifier" : "BlissGameCore",
+    "description" : "Intellivoice ROM",
+    "fileName" : "ivoice.bin",
+    "fileSize" : 2048,
+    "md5" : "D5530F74681EC6E0F282DAB42E6B1C5F",
+    "systemID" : "openemu.system.intellivision"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "Lynx boot ROM",
+    "fileName" : "lynxboot.img",
+    "fileSize" : 512,
+    "md5" : "FCD403DB69F54290B51035D82F835E7B",
+    "systemID" : "openemu.system.lynx"
+  },
+  {
+    "coreIdentifier" : "OdysseyGameCore",
+    "description" : "Odyssey² BIOS",
+    "fileName" : "o2rom.bin",
+    "fileSize" : 1024,
+    "md5" : "562D5EBF9E030A40D6FABFC2F33139FD",
+    "systemID" : "openemu.system.odyssey2"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "PC Engine CD Super CD-ROM System (v3.0 JP) BIOS",
+    "fileName" : "syscard3.pce",
+    "fileSize" : 262144,
+    "md5" : "38179DF8F4AC870017DB21EBCBF53114",
+    "systemID" : "openemu.system.pcecd"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "PC-FX (v1.00) BIOS",
+    "fileName" : "pcfx.rom",
+    "fileSize" : 1048576,
+    "md5" : "08E36EDBEA28A017F79F8D4F7FF9B6D7",
+    "systemID" : "openemu.system.pcfx"
+  },
+  {
+    "coreIdentifier" : "PokeMiniGameCore",
+    "description" : "Pokémon mini BIOS",
+    "fileName" : "bios.min",
+    "fileSize" : 4096,
+    "md5" : "1E4FB124A3A886865ACB574F388C803D",
+    "systemID" : "openemu.system.pokemonmini"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "PlayStation SCPH-5500 (v3.0 Japan) BIOS",
+    "fileName" : "scph5500.bin",
+    "fileSize" : 524288,
+    "md5" : "8DD7D5296A650FAC7319BCE665A6A53C",
+    "systemID" : "openemu.system.psx"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "PlayStation SCPH-5501 (v3.0 America) BIOS",
+    "fileName" : "scph5501.bin",
+    "fileSize" : 524288,
+    "md5" : "490F666E1AFB15B7362B406ED1CEA246",
+    "systemID" : "openemu.system.psx"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "PlayStation SCPH-5502 (v3.0 Europe) BIOS",
+    "fileName" : "scph5502.bin",
+    "fileSize" : 524288,
+    "md5" : "32736F17079D0B2B7024407C39BD3050",
+    "systemID" : "openemu.system.psx"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "Sega Saturn (NA/EU 941115) v1.01a BIOS",
+    "fileName" : "mpr-17933.bin",
+    "fileSize" : 524288,
+    "md5" : "3240872C70984B6CBFDA1586CAB68DBE",
+    "systemID" : "openemu.system.saturn"
+  },
+  {
+    "coreIdentifier" : "MednafenGameCore",
+    "description" : "Sega Saturn (JP 941228) v1.01 BIOS",
+    "fileName" : "sega_101.bin",
+    "fileSize" : 524288,
+    "md5" : "85EC9CA47D8F6807718151CBCCA8B964",
+    "systemID" : "openemu.system.saturn"
+  },
+  {
+    "coreIdentifier" : "GenPlusGameCore",
+    "description" : "Mega-CD Model 1 (EU 921027) BIOS 1.00",
+    "fileName" : "BIOS_CD_E.bin",
+    "fileSize" : 131072,
+    "md5" : "E66FA1DC5820D254611FDCDBA0662372",
+    "systemID" : "openemu.system.scd"
+  },
+  {
+    "coreIdentifier" : "GenPlusGameCore",
+    "description" : "Mega-CD Model 1 (JP 911217) BIOS 1.00p",
+    "fileName" : "BIOS_CD_J.bin",
+    "fileSize" : 131072,
+    "md5" : "278A9397D192149E84E820AC621A8EDD",
+    "systemID" : "openemu.system.scd"
+  },
+  {
+    "coreIdentifier" : "GenPlusGameCore",
+    "description" : "Sega CD Model 1 (US 921011) BIOS 1.10",
+    "fileName" : "BIOS_CD_U.bin",
+    "fileSize" : 131072,
+    "md5" : "2EFD74E3232FF260E371B99F84024F7F",
+    "systemID" : "openemu.system.scd"
+  },
+  {
+    "coreIdentifier" : "BSNESGameCore",
+    "description" : "DSP3 coprocessor",
+    "fileName" : "dsp3.rom",
+    "fileSize" : 8192,
+    "md5" : "484908D68405D44E2BE757B4E1E75D15",
+    "systemID" : "openemu.system.snes"
+  },
+  {
+    "coreIdentifier" : "BSNESGameCore",
+    "description" : "ST-0011 coprocessor",
+    "fileName" : "st011.rom",
+    "fileSize" : 53248,
+    "md5" : "5C209CE0283632B6574AD835BF862BEE",
+    "systemID" : "openemu.system.snes"
+  },
+  {
+    "coreIdentifier" : "BSNESGameCore",
+    "description" : "ST-0018 coprocessor",
+    "fileName" : "st018.rom",
+    "fileSize" : 163840,
+    "md5" : "DAFAE0E0C71C924075811C595C61A30E",
+    "systemID" : "openemu.system.snes"
+  },
+  {
+    "coreIdentifier" : "SNESGameCore",
+    "description" : "BS-X BIOS (English) [No DRM] [2016 v1.3]",
+    "fileName" : "BS-X BIOS (English) [No DRM] [2016 v1.3].sfc",
+    "fileSize" : 1048576,
+    "md5" : "96CF17BF589FCBFA6F8DE2DC84F19FA2",
+    "systemID" : "openemu.system.snes"
+  },
+  {
+    "coreIdentifier" : "SNESGameCore",
+    "description" : "Satellaview BS-X BIOS",
+    "fileName" : "BS-X.bin",
+    "fileSize" : 1048576,
+    "md5" : "FED4D8242CFBED61343D53D48432ACED",
+    "systemID" : "openemu.system.snes"
+  }
+]

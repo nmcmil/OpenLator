@@ -1,0 +1,16 @@
+{
+  "id": "org.openemu.BSNES",
+  "displayName": "bsnes Mercury",
+  "version": "20240513git60c204c",
+  "abiVersion": 1,
+  "library": "openemu_bsnes_core@CMAKE_SHARED_MODULE_SUFFIX@",
+  "supportedSystemIDs": [
+    "openemu.system.snes"
+  ],
+  "license": "BSD-3-Clause AND GPL-3.0-or-later",
+  "requiresEngine": {
+    "path": "@OE_BSNES_LIBRETRO_PATH@",
+    "environment": "OE_BSNES_LIBRETRO_PATH"
+  },
+  "projectURL": "https://packages.fedoraproject.org/pkgs/libretro-bsnes-mercury/libretro-bsnes-mercury/"
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.nmcmil.OpenLator</id>
+  <name>OpenLator</name>
+  <summary>A native Linux game library and integrated emulator frontend</summary>
+  <developer id="io.github.nmcmil">
+    <name>The OpenLator authors</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-3-Clause</project_license>
+  <description>
+    <p>
+      OpenLator brings an art-forward game library, data-driven systems,
+      controller mapping and integrated emulator cores to a native Linux
+      desktop.
+    </p>
+    <p>
+      OpenLator is a fork and spiritual successor of OpenEmu
+      (https://github.com/OpenEmu/OpenEmu). All original work from the OpenEmu
+      project, including code, illustrations, designs and artwork, belongs to
+      its original developers, artists and designers. OpenLator is not
+      affiliated with or endorsed by the OpenEmu project.
+    </p>
+    <p>No copyrighted games or BIOS files are included.</p>
+  </description>
+  <launchable type="desktop-id">io.github.nmcmil.OpenLator.desktop</launchable>
+  <icon type="stock">io.github.nmcmil.OpenLator</icon>
+  <url type="homepage">https://github.com/nmcmil/OpenLator</url>
+  <url type="vcs-browser">https://github.com/nmcmil/OpenLator</url>
+  <content_rating type="oars-1.1"/>
+</component>

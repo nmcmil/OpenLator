@@ -1,0 +1,12 @@
+.build/
+target/
+
+# Generated builds, packages and local application state
+build/
+dist/
+out/
+*.rpm
+*.log
+.env
+.env.*
+.DS_Store

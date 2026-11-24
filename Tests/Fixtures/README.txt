@@ -1,0 +1,2 @@
+Synthetic archive fixture migrated from ArchiveServiceTests.swift. Contains a directory decoy, plain diagnostic text with a .gba filename, and a README. No game, firmware or personal data. BSD-3-Clause, like the original test.
+Other ZIPs contain only diagnostic text for arcade-set preservation, ambiguous archives and path/symlink extraction checks. Generated with Python zipfile; no executable game payloads.

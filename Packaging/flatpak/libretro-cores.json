@@ -1,0 +1,239 @@
+{
+  "name": "libretro-cores",
+  "buildsystem": "simple",
+  "build-commands": [],
+  "modules": [
+    {
+      "name": "core-nestopia",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py nestopia /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/nestopia.git",
+          "commit": "2110d21b7174455ec98948bb474147dea0e3cad0",
+          "dest": "engine"
+        },
+        {
+          "type": "archive",
+          "archive-type": "tar-gzip",
+          "url": "https://codeload.github.com/RetrolariumLab/OpenDiskSysROM/tar.gz/b3cbc00d7c5b252c3c33a7e0f740cae97675ce30",
+          "sha256": "de71a368d6994831cded2f491cbff5540486d39d963bfc8da1e42ad0aa46902e",
+          "dest": "replacements/opendisksysrom"
+        },
+        {
+          "type": "archive",
+          "archive-type": "tar-gzip",
+          "url": "https://codeload.github.com/freem/asm6f/tar.gz/fd03633e7bf2612d7485280b291f9089197ae74b",
+          "sha256": "5acbdb2fe3344fdc628ad4d9e12c2548b7195358139a2ea1363846e25c647a32",
+          "dest": "tools/asm6f"
+        }
+      ]
+    },
+    {
+      "name": "core-gambatte",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py gambatte /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/gambatte-libretro.git",
+          "commit": "7809bb68ee96c3e6c74e9d9c4c8bb09aa7c6801d",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-mednafen_pce_fast",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py mednafen_pce_fast /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-pce-fast-libretro.git",
+          "commit": "4eee99c451f85ebe66d1591de88b892015b23059",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-mednafen_ngp",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py mednafen_ngp /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-ngp-libretro.git",
+          "commit": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-mednafen_wswan",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py mednafen_wswan /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-wswan-libretro.git",
+          "commit": "4b01295838ea89e3f1355bbe4cb5cf98aa6108cd",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-mednafen_vb",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py mednafen_vb /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-vb-libretro.git",
+          "commit": "d5ae54c8e23b573a3b34e888b2d48a588027e92c",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-handy",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py handy /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/libretro-handy.git",
+          "commit": "bc55d462f0b2d6b073ea93dc552ebd73cec60fd1",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-pokemini",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py pokemini /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/PokeMini.git",
+          "commit": "132111b76343559860532a1ccc094f93f1ed5650",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-stella2014",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py stella2014 /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/stella2014-libretro.git",
+          "commit": "7d1361e407e63f29e52892655069e5fb4096e691",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-prosystem",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py prosystem /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/prosystem-libretro.git",
+          "commit": "8a88014287c7a01cd568067e5a557d0a2b2a051f",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-pcsx_rearmed",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py pcsx_rearmed /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/pcsx_rearmed.git",
+          "commit": "c8816799b50388e61cfe237fe2cdbb7d8175f20a",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-mupen64plus_next",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py mupen64plus_next /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/mupen64plus-libretro-nx.git",
+          "commit": "15bada85906593376e8fd697f1b0b3af3a20f512",
+          "dest": "engine"
+        }
+      ],
+      "only-arches": [
+        "x86_64"
+      ],
+      "build-options": {
+        "cflags": "-fno-lto",
+        "cxxflags": "-fno-lto",
+        "ldflags": "-fno-lto"
+      }
+    },
+    {
+      "name": "core-flycast",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py flycast /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/flyinghead/flycast.git",
+          "commit": "5aa091fde632fb332c8d8c34e280d62dc951954c",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-ppsspp",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py ppsspp /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/hrydgard/ppsspp.git",
+          "commit": "fa50bb1976065c4f8b1b47af227d367fe9771555",
+          "dest": "engine"
+        }
+      ]
+    }
+  ]
+}

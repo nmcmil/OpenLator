@@ -1,0 +1,193 @@
+{
+  "id": "io.github.nmcmil.OpenLator",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "openlator",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--device=all",
+    "--socket=pulseaudio",
+    "--filesystem=xdg-run/pipewire-0",
+    "--share=network",
+    "--env=OPENLATOR_CORE_PATH=/app/extensions/NonCommercial/Cores"
+  ],
+  "add-extensions": {
+    "io.github.nmcmil.OpenLator.Cores.NonCommercial": {
+      "directory": "extensions/NonCommercial",
+      "bundle": true,
+      "no-autodownload": false,
+      "autodelete": true
+    }
+  },
+  "cleanup": [
+    "/include",
+    "/lib/pkgconfig",
+    "*.a",
+    "*.la"
+  ],
+  "modules": [
+    {
+      "name": "luma-ui",
+      "buildsystem": "meson",
+      "subdir": "src/luma-platform",
+      "config-opts": [
+        "-Dtests=false",
+        "-Dintrospection=disabled",
+        "-Dwerror=false"
+      ],
+      "cleanup": [
+        "/libexec",
+        "/lib/libluma-app-prepare.so",
+        "/share/dbus-1",
+        "/share/luma-app-host",
+        "/share/luma-appkit",
+        "/share/luma-platform"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/SimplyLuma/luma.git",
+          "commit": "453aa682cbf894b6bac247efe80ff24b6f06c375"
+        }
+      ]
+    },
+    {
+      "name": "figtree",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 assets/fonts/figtree/Figtree.ttf /app/share/fonts/figtree/Figtree.ttf",
+        "install -Dm644 assets/fonts/figtree/OFL.txt /app/share/licenses/io.github.nmcmil.OpenLator/OFL.Figtree.txt",
+        "install -Dm644 LICENSE.md /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI.md"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/SimplyLuma/luma.git",
+          "commit": "453aa682cbf894b6bac247efe80ff24b6f06c375"
+        }
+      ]
+    },
+    {
+      "name": "openlator-build-support",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 -t /app/lib/openlator-build/CoreAPI/include openlator_core.h",
+        "install -Dm644 -t /app/lib/openlator-build/Libretro openemu_libretro_core.c openemu_libretro_controls.h",
+        "install -Dm644 -t /app/lib/openlator-build libretro-cores.json LICENSE",
+        "install -Dm755 -t /app/lib/openlator-build build-core.py",
+        "install -Dm644 io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml /app/extensions/NonCommercial/share/metainfo/io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml",
+        "install -Dm644 LICENSE /app/extensions/NonCommercial/share/licenses/io.github.nmcmil.OpenLator.Cores.NonCommercial/LICENSE"
+      ],
+      "cleanup": [
+        "/lib/openlator-build"
+      ],
+      "sources": [
+        {
+          "type": "file",
+          "path": "../../Native/CoreAPI/include/openlator_core.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_core.c"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_controls.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Packaging/libretro-cores.json"
+        },
+        {
+          "type": "file",
+          "path": "../../LICENSE"
+        },
+        {
+          "type": "file",
+          "path": "build-core.py"
+        },
+        {
+          "type": "file",
+          "path": "io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml"
+        }
+      ]
+    },
+    "libretro-cores.json",
+    "libretro-cores-noncommercial.json",
+    {
+      "name": "core-mgba",
+      "buildsystem": "cmake-ninja",
+      "subdir": "Native/Cores/mGBA",
+      "config-opts": [
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DOE_MGBA_SOURCE_DIR=/run/build/core-mgba/mgba",
+        "-DOE_MGBA_LICENSE_FILE=/run/build/core-mgba/mgba/LICENSE",
+        "-DOE_MGBA_BUNDLE_VERSION=0.10.2",
+        "-DOE_MGBA_BUILD_TESTS=OFF",
+        "-DOE_MGBA_CORE_INSTALL_ROOT=/app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../../Native",
+          "dest": "Native"
+        },
+        {
+          "type": "archive",
+          "url": "https://github.com/mgba-emu/mgba/archive/refs/tags/0.10.2.tar.gz",
+          "sha256": "60afef8fb79ba1f7be565b737bae73c6604a790391c737f291482a7422d675ae",
+          "dest": "mgba"
+        }
+      ]
+    },
+    {
+      "name": "lumaui-icons",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 -t /app/share/icons/hicolor/scalable/actions assets/icon-theme/Prairie/symbolic/actions/lumaui-*.svg",
+        "install -Dm644 assets/icon-theme/Prairie/upstream/lucide/lumaui/LICENSE.txt /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI-icons"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/SimplyLuma/luma.git",
+          "commit": "453aa682cbf894b6bac247efe80ff24b6f06c375"
+        }
+      ]
+    },
+    {
+      "name": "openlator",
+      "buildsystem": "simple",
+      "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": {
+          "CARGO_HOME": "/run/build/openlator/cargo",
+          "CARGO_NET_OFFLINE": "true"
+        }
+      },
+      "build-commands": [
+        "cargo build --offline --locked --release --features native-ui --bin openlator",
+        "bash Packaging/flatpak/install-app.sh target/release/openlator /app"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [
+            ".git",
+            ".build",
+            "target",
+            ".flatpak-builder"
+          ]
+        },
+        "cargo-sources.json"
+      ]
+    }
+  ]
+}

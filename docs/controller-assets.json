@@ -1,0 +1,432 @@
+{
+  "repository": "https://github.com/OpenEmu/OpenEmu",
+  "commit": "1d205104640d8410659d321809889cbfd06b99a9",
+  "credits": "docs/upstream-ILLUSTRATIONS.md",
+  "license": "BSD-3-Clause as recorded in docs/source-register.md",
+  "omitted_registry_names": [
+    "controller_computer",
+    "controller_sv"
+  ],
+  "files": [
+    {
+      "file": "controller_2600.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Atari 2600/Images.xcassets/controller_2600.imageset/controller_2600.png",
+      "git_blob": "d0e76e53abbb29b5ebe79801004503168a0578d7",
+      "sha256": "c92a803d78085b318bc1c5ac963a004c4f690876b99c8c232465a5f1ec5599db",
+      "bytes": 135656,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_3do.png",
+      "upstream_path": "OpenEmu/SystemPlugins/3DO/Images.xcassets/controller_3do.imageset/controller_3do.png",
+      "git_blob": "9ab3549d3c619a0fd9f88bfdb5cad7280386b760",
+      "sha256": "5dea93be9847fb548f35551c366120be5219c53a6dadebac5c6dde42cd158185",
+      "bytes": 119668,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_5200.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Atari 5200/Images.xcassets/controller_5200.imageset/controller_5200.png",
+      "git_blob": "a06f6b45d2579ab06ec51f4a054d7ad20796636e",
+      "sha256": "cb9f8a06660864a93932fbd604d4515076cea7f19671fe41a1eb107b198b00a6",
+      "bytes": 54262,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_7800.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Atari 7800/Images.xcassets/controller_7800.imageset/controller_7800.png",
+      "git_blob": "5dc3ce550b566480937c090f735bbe71d73c4f1d",
+      "sha256": "11dffd9cb8eb929a352ed811dcda2084a5364a719c818a18e1e960440c2ce916",
+      "bytes": 60067,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_arcade.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Arcade/Images.xcassets/controller_arcade.imageset/controller_arcade.png",
+      "git_blob": "1b10aaff6601c0d8dd68528241c3e4860d6bdca3",
+      "sha256": "1352500b5a0e931af587603afbd43a0daf91043027f7812baa68edbb74310121",
+      "bytes": 135,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_atari8bit.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Atari 8-bit/Images.xcassets/controller_atari8bit.imageset/controller_atari8bit.png",
+      "git_blob": "1b10aaff6601c0d8dd68528241c3e4860d6bdca3",
+      "sha256": "1352500b5a0e931af587603afbd43a0daf91043027f7812baa68edbb74310121",
+      "bytes": 135,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_colecovision.png",
+      "upstream_path": "OpenEmu/SystemPlugins/ColecoVision/Images.xcassets/controller_colecovision.imageset/controller_colecovision.png",
+      "git_blob": "d33300ad27467945f37648d6e436e398cd605eb2",
+      "sha256": "4d928d3c24ca6248c3f44752fd1919742d5670831330a9eb73b9d9d289238046",
+      "bytes": 52348,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_dc.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Dreamcast/Images.xcassets/controller_dc.imageset/controller_dc.png",
+      "git_blob": "da4fffadb14989b5bf285fe052a5c2cea3fdfda5",
+      "sha256": "0f8d6bbef6cc42ebe95fdec7fe11d50be4ae0954889ae3065d35d6b114da0545",
+      "bytes": 112422,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_fc.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Nintendo FDS/Images.xcassets/controller_fc.imageset/controller_fc.png",
+      "git_blob": "ea90e878ef088e6b89db90d3d8e384fb4bd3948f",
+      "sha256": "0deecf64eb477ae7c9f11ceb4ec2ddddc8a227874824c521c05287bc97f198a8",
+      "bytes": 48418,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_gamegear.png",
+      "upstream_path": "OpenEmu/SystemPlugins/GameGear/Images.xcassets/controller_gamegear.imageset/controller_gamegear.png",
+      "git_blob": "e456adc3cdb832d371a7d489d1303eb8490177d5",
+      "sha256": "f8caf6940708367eb507ebcbd03e8e891013001e1439478331e455f7f179d172",
+      "bytes": 98497,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_gb.png",
+      "upstream_path": "OpenEmu/SystemPlugins/GameBoy/Images.xcassets/controller_gb.imageset/controller_gb.png",
+      "git_blob": "4d02f39be15b2f1d57f6304b7615136769c2b32e",
+      "sha256": "ba0f1dfb529b89225c5073b76586d28cfbe74f9588df3fdca54669e93fafa896",
+      "bytes": 82681,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_gba.png",
+      "upstream_path": "OpenEmu/SystemPlugins/GameBoy Advance/Images.xcassets/controller_gba.imageset/controller_gba.png",
+      "git_blob": "ae01c932d1343ecfe02c7556ae1486ea79b3517d",
+      "sha256": "10642ddc3a55ae81e39a114bca3b1c0562dbfc2fca30923a9ad2c43a9a4437d8",
+      "bytes": 85657,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_gc.png",
+      "upstream_path": "OpenEmu/SystemPlugins/GameCube/Images.xcassets/controller_gc.imageset/controller_gc.png",
+      "git_blob": "3b6ab37cee66f91c6dd4bc1b2f5ada36cc99b384",
+      "sha256": "d5becbb7481e131a88f4d1b58b618153d62000cc74ba4e370eb482710c2e458f",
+      "bytes": 153964,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_genesis.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Genesis/Images.xcassets/controller_genesis.imageset/controller_genesis.png",
+      "git_blob": "ced2400b54c8b22e4f7f29e11ffc00165ba8d9ac",
+      "sha256": "dbb77d73b80da8a20c3f327c0dfb5402f9688f54c76bd5f3fc386b1df691ff24",
+      "bytes": 82116,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_intellivision.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Intellivision/Images.xcassets/controller_intellivision.imageset/controller_intellivision.png",
+      "git_blob": "8326874de7d208f9bcdeb3a058e15d1caa315e7f",
+      "sha256": "fe6c72084d75832d6e715ee6b4d0c227f0d5e9703811591dfc3c2f02584d8ad6",
+      "bytes": 103573,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_jaguar.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Jaguar/Images.xcassets/controller_jaguar.imageset/controller_jaguar.png",
+      "git_blob": "7c1a0e65652da84104e6426ceba94ed41b79b10b",
+      "sha256": "c5b84fc8fa4c74fec4a18b59f574e1ca80711f517ef6ddb4314fe4277a99135f",
+      "bytes": 136,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_lynx.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Lynx/Images.xcassets/controller_lynx.imageset/controller_lynx.png",
+      "git_blob": "5499741e62b5daa12bcdcf6a8406b0a289519548",
+      "sha256": "a302a1504b01bda3e224961017b8928d1c00e2e82b2d2b213aff3d28433a3f4d",
+      "bytes": 88683,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_msx.png",
+      "upstream_path": "OpenEmu/SystemPlugins/MSX/Images.xcassets/controller_msx.imageset/controller_msx.png",
+      "git_blob": "1b10aaff6601c0d8dd68528241c3e4860d6bdca3",
+      "sha256": "1352500b5a0e931af587603afbd43a0daf91043027f7812baa68edbb74310121",
+      "bytes": 135,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_n64.png",
+      "upstream_path": "OpenEmu/SystemPlugins/N64/Images.xcassets/controller_n64.imageset/controller_n64.png",
+      "git_blob": "cf04e5431ce393df069de9f31cf8f96d85985f49",
+      "sha256": "316ef07a2e47339f4de9556d3a9c698eb5a0fddd323db9502bf071d36c5a4652",
+      "bytes": 88202,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_nds.png",
+      "upstream_path": "OpenEmu/SystemPlugins/NDS/Images.xcassets/controller_nds.imageset/controller_nds.png",
+      "git_blob": "2c728ee7cfe3d96eecef567e7a76904e1668074d",
+      "sha256": "ffc8e06943c0792960b81241ea102357139484aa992440d00ccf764d41960bd9",
+      "bytes": 115710,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_nes.png",
+      "upstream_path": "OpenEmu/SystemPlugins/NES/Images.xcassets/controller_nes.imageset/controller_nes.png",
+      "git_blob": "20b4e59aa9f8f90bc69ff8636b700c250ab93dea",
+      "sha256": "a27be1f31e0fae0f3b30fa2f8df2bd48177a31a8131055a5a54059f22770d10f",
+      "bytes": 48888,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_ngp.png",
+      "upstream_path": "OpenEmu/SystemPlugins/NeoGeoPocket/Images.xcassets/controller_ngp.imageset/controller_ngp.png",
+      "git_blob": "db079b02588d2d7650cbfda47d13dcd5a339f374",
+      "sha256": "a5b63a735523260e6285f7be7e87e80e0377763981f24950eb5485e431053b9e",
+      "bytes": 138941,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_odyssey2.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Odyssey2/Images.xcassets/controller_odyssey2.imageset/controller_odyssey2.png",
+      "git_blob": "620a9540d176bc180782ef8ec5dd880a957507aa",
+      "sha256": "d0e21fda889840ab0998efc1e8fc24c3e2b057e42fe34bc78b5f29606e9b4a97",
+      "bytes": 80280,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_pcfx.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PC-FX/Images.xcassets/controller_pcfx.imageset/controller_pcfx.png",
+      "git_blob": "e2c1d0ddb3db24a256ef4f5a7fc6caea07e95a60",
+      "sha256": "ead9b2b9a00d033a8fd90d31cd1fb6c67eea6c21f6144c364e37994124b33bfe",
+      "bytes": 99205,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_pokemonmini.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Pokemon mini/Images.xcassets/controller_pokemonmini.imageset/controller_pokemonmini.png",
+      "git_blob": "d7a1badb071a05ede5e1950335fac2339b260b63",
+      "sha256": "255980021abf68d858ed7aeb93db7b622e4d3d8901b290e87de367507a327b33",
+      "bytes": 136,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_ps2.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PlayStation 2/Images.xcassets/controller_ps2.imageset/controller_psx.png",
+      "git_blob": "7b92706467f161e5308fcf34b7b642c4df0a2256",
+      "sha256": "c7bcb0505d4db8e1f8a0d31b1062dfd15dfc1d3f5e53d14eed0107b36096bcda",
+      "bytes": 111672,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_psp.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PSP/Images.xcassets/controller_psp.imageset/controller_psp.png",
+      "git_blob": "20992beb474d977dfb5e9c32f8ff0ea1bde8c1f1",
+      "sha256": "d3fcfbc07492417433a4fdf6331802ac95b02ae0b7cd98adda92618a365ac7f3",
+      "bytes": 92289,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_psx.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PlayStation/Images.xcassets/controller_psx.imageset/controller_psx.png",
+      "git_blob": "7b92706467f161e5308fcf34b7b642c4df0a2256",
+      "sha256": "c7bcb0505d4db8e1f8a0d31b1062dfd15dfc1d3f5e53d14eed0107b36096bcda",
+      "bytes": 111672,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_saturn.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Saturn/Images.xcassets/controller_saturn.imageset/controller_saturn.png",
+      "git_blob": "4d8a140b30fd2fe5d06a69a5aba12dff379ea762",
+      "sha256": "70ee5e37590c32e4544435c763236fddf51d69428fde981b8edab8ae237053ba",
+      "bytes": 68930,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_sg1000.png",
+      "upstream_path": "OpenEmu/SystemPlugins/SG-1000/Images.xcassets/controller_sg1000.imageset/controller_sg1000.png",
+      "git_blob": "1ad7898c2b15cb2e8ba7fa5119a9b291e39fbde6",
+      "sha256": "060c39283bbb210cae5cf42a9a99d0b1836506db811b04b2d97f44c3501b9cf8",
+      "bytes": 65849,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_sms.png",
+      "upstream_path": "OpenEmu/SystemPlugins/SegaMasterSystem/Images.xcassets/controller_sms.imageset/controller_sms.png",
+      "git_blob": "eb3e01bb8174dce2c3faf8761674ea7ad121a219",
+      "sha256": "ea2b8565f9380a8fa464e2a623b9f805963b8a3c17bbfff07c1a103ea8e6ca78",
+      "bytes": 24298,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_snes_eu.png",
+      "upstream_path": "OpenEmu/SystemPlugins/SuperNES/Images.xcassets/controller_snes_eu.imageset/controller_snes_eu.png",
+      "git_blob": "44d9f8fa8a83614c9c33d30407e8a1d70a8179d5",
+      "sha256": "969f0b5d380286afc2cc52f78e61dd760a5dd317079d7662f42b86cfe24f444e",
+      "bytes": 68991,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_tg16.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PC Engine/Images.xcassets/controller_tg16.imageset/controller_tg16.png",
+      "git_blob": "4c450c7028323f0fd6274470b978c1288a07a403",
+      "sha256": "28734c9cdbbf438c70c4ca039c8ae26248d38f67f8a0ed0e13c21a591f29a816",
+      "bytes": 57156,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_tg16cd.png",
+      "upstream_path": "OpenEmu/SystemPlugins/PC Engine CD/Images.xcassets/controller_tg16cd.imageset/controller_tg16cd.png",
+      "git_blob": "4c450c7028323f0fd6274470b978c1288a07a403",
+      "sha256": "28734c9cdbbf438c70c4ca039c8ae26248d38f67f8a0ed0e13c21a591f29a816",
+      "bytes": 57156,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_vb.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Virtual Boy/Images.xcassets/controller_vb.imageset/controller_vb.png",
+      "git_blob": "be1b1a33fff8ec48b39dccf0e011d6432277b771",
+      "sha256": "8efd34f9728a85c33bd6b7d4550f9feb76f34facf594210428ff9572d49a10df",
+      "bytes": 114063,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_vectrex_eu.png",
+      "upstream_path": "OpenEmu/SystemPlugins/Vectrex/Images.xcassets/controller_vectrex_eu.imageset/controller_vectrex_eu.png",
+      "git_blob": "8be3e40bd64a933cd55a65a70d1dd5e6a95ef3ac",
+      "sha256": "f7c135c4236b1b84888066f16fcdb4ffd95aa9c3023a5cd2c74572b21f376586",
+      "bytes": 128018,
+      "dimensions": [
+        500,
+        500
+      ]
+    },
+    {
+      "file": "controller_vmu.png",
+      "upstream_path": "OpenEmu/SystemPlugins/VMU/Images.xcassets/controller_vmu.imageset/controller_vmu.png",
+      "git_blob": "1b10aaff6601c0d8dd68528241c3e4860d6bdca3",
+      "sha256": "1352500b5a0e931af587603afbd43a0daf91043027f7812baa68edbb74310121",
+      "bytes": 135,
+      "dimensions": [
+        500,
+        450
+      ]
+    },
+    {
+      "file": "controller_ws.png",
+      "upstream_path": "OpenEmu/SystemPlugins/WonderSwan/Images.xcassets/controller_ws.imageset/controller_ws.png",
+      "git_blob": "7602afc65c2845f0a886bdb1e7741d3d54c8e998",
+      "sha256": "3250272072037a42b7d81623081ba2f1d9dab7526af282feea3a4f3fa74c6161",
+      "bytes": 102223,
+      "dimensions": [
+        500,
+        500
+      ]
+    }
+  ],
+  "license_notice": "docs/upstream-OPENEMU-LICENSE.txt",
+  "license_notice_source": "OpenEmu/AppDelegate.swift"
+}

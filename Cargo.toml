@@ -1,0 +1,51 @@
+[package]
+name = "openlator"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.85"
+license = "BSD-3-Clause"
+publish = false
+description = "Native LumaUI game library and emulator frontend"
+
+[features]
+default = []
+native-ui = []
+
+[lib]
+name = "openlator"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", default-features = false, features = ["hooks", "limits"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+md-5 = "0.10"
+crc32fast = "1"
+sha2 = "0.10"
+libloading = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+
+[build-dependencies]
+cc = "1"
+pkg-config = "0.3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[[example]]
+name = "native-smoke"
+required-features = ["native-ui"]
+
+[[bin]]
+name = "openlator"
+path = "src/main.rs"
+required-features = ["native-ui"]

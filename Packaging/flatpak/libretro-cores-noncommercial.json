@@ -1,0 +1,52 @@
+{
+  "name": "libretro-cores-noncommercial",
+  "buildsystem": "simple",
+  "build-commands": [],
+  "modules": [
+    {
+      "name": "core-snes9x",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py snes9x /app/extensions/NonCommercial/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/snes9x.git",
+          "commit": "fae2fea08f74180759ef540ee94259213f503480",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-genesis_plus_gx",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py genesis_plus_gx /app/extensions/NonCommercial/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/Genesis-Plus-GX.git",
+          "commit": "60bee4c724859710ce05672239e5b601ad01382e",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-picodrive",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py picodrive /app/extensions/NonCommercial/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/picodrive.git",
+          "commit": "1890c2932234c9d30f4cd3851d02228baae8f09e",
+          "dest": "engine"
+        }
+      ]
+    }
+  ]
+}

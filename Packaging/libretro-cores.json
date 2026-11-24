@@ -1,0 +1,511 @@
+{
+  "note": "Bundled libretro cores: pinned upstream commits, built from source by Scripts/build-libretro-cores.sh. Cores with renderer=opengl draw through the bridge's offscreen OpenGL context. Entries with bundle=false stay pinned but are not built or shipped (obscure or BIOS-only systems).",
+  "cores": [
+    {
+      "name": "snes9x",
+      "displayName": "Snes9x",
+      "repository": "libretro/snes9x",
+      "commit": "fae2fea08f74180759ef540ee94259213f503480",
+      "directory": "libretro",
+      "makefile": "Makefile",
+      "library": "snes9x_libretro.so",
+      "systems": [
+        "openemu.system.snes"
+      ],
+      "license": "Snes9x (non-commercial)",
+      "bundle": true
+    },
+    {
+      "name": "nestopia",
+      "displayName": "Nestopia UE",
+      "repository": "libretro/nestopia",
+      "commit": "2110d21b7174455ec98948bb474147dea0e3cad0",
+      "directory": "libretro",
+      "makefile": "Makefile",
+      "library": "nestopia_libretro.so",
+      "options": {
+        "nestopia_blargg_ntsc_filter": "disabled"
+      },
+      "optionsReason": "Upstream defaults to a composite NTSC filter (602-pixel frames); OpenEmu shows the plain picture.",
+      "systems": [
+        "openemu.system.nes",
+        "openemu.system.fds"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.fds": "all"
+      },
+      "systemFilesReason": "Disk System games run on the Disk System BIOS (disksys.rom)."
+    },
+    {
+      "name": "genesis_plus_gx",
+      "displayName": "Genesis Plus GX",
+      "repository": "libretro/Genesis-Plus-GX",
+      "commit": "60bee4c724859710ce05672239e5b601ad01382e",
+      "directory": ".",
+      "makefile": "Makefile.libretro",
+      "library": "genesis_plus_gx_libretro.so",
+      "systems": [
+        "openemu.system.sg",
+        "openemu.system.sms",
+        "openemu.system.gg",
+        "openemu.system.sg1000",
+        "openemu.system.scd"
+      ],
+      "license": "Genesis Plus GX (non-commercial)",
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.scd": "any"
+      },
+      "systemFilesReason": "Mega-CD games run on the BIOS for their region (bios_CD_U/E/J.bin)."
+    },
+    {
+      "name": "gambatte",
+      "displayName": "Gambatte",
+      "repository": "libretro/gambatte-libretro",
+      "commit": "7809bb68ee96c3e6c74e9d9c4c8bb09aa7c6801d",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "gambatte_libretro.so",
+      "systems": [
+        "openemu.system.gb"
+      ],
+      "license": "GPL-2.0-only",
+      "bundle": true
+    },
+    {
+      "name": "mednafen_pce_fast",
+      "displayName": "Beetle PCE Fast",
+      "repository": "libretro/beetle-pce-fast-libretro",
+      "commit": "4eee99c451f85ebe66d1591de88b892015b23059",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_pce_fast_libretro.so",
+      "systems": [
+        "openemu.system.pce",
+        "openemu.system.pcecd"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.pcecd": "all"
+      },
+      "systemFilesReason": "CD games run on the Super CD-ROM System card (syscard3.pce)."
+    },
+    {
+      "name": "mednafen_ngp",
+      "displayName": "Beetle NeoPop",
+      "repository": "libretro/beetle-ngp-libretro",
+      "commit": "a50d5ac288a81f2104ddf43195a4efdd15c72227",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_ngp_libretro.so",
+      "systems": [
+        "openemu.system.ngp"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true
+    },
+    {
+      "name": "mednafen_wswan",
+      "displayName": "Beetle WonderSwan",
+      "repository": "libretro/beetle-wswan-libretro",
+      "commit": "4b01295838ea89e3f1355bbe4cb5cf98aa6108cd",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_wswan_libretro.so",
+      "systems": [
+        "openemu.system.ws"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true
+    },
+    {
+      "name": "mednafen_vb",
+      "displayName": "Beetle VB",
+      "repository": "libretro/beetle-vb-libretro",
+      "commit": "d5ae54c8e23b573a3b34e888b2d48a588027e92c",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_vb_libretro.so",
+      "systems": [
+        "openemu.system.vb"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true
+    },
+    {
+      "name": "mednafen_pcfx",
+      "displayName": "Beetle PC-FX",
+      "repository": "libretro/beetle-pcfx-libretro",
+      "commit": "c1650bad5fbdcc3c3ccd45e29e3983e1ccf16cff",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_pcfx_libretro.so",
+      "systems": [
+        "openemu.system.pcfx"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": false
+    },
+    {
+      "name": "handy",
+      "displayName": "Handy",
+      "repository": "libretro/libretro-handy",
+      "commit": "bc55d462f0b2d6b073ea93dc552ebd73cec60fd1",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "handy_libretro.so",
+      "systems": [
+        "openemu.system.lynx"
+      ],
+      "license": "Zlib",
+      "bundle": true
+    },
+    {
+      "name": "pokemini",
+      "displayName": "PokeMini",
+      "repository": "libretro/PokeMini",
+      "commit": "132111b76343559860532a1ccc094f93f1ed5650",
+      "directory": ".",
+      "makefile": "Makefile.libretro",
+      "library": "pokemini_libretro.so",
+      "systems": [
+        "openemu.system.pokemonmini"
+      ],
+      "license": "GPL-3.0-or-later",
+      "bundle": true
+    },
+    {
+      "name": "stella2014",
+      "displayName": "Stella 2014",
+      "repository": "libretro/stella2014-libretro",
+      "commit": "7d1361e407e63f29e52892655069e5fb4096e691",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "stella2014_libretro.so",
+      "systems": [
+        "openemu.system.2600"
+      ],
+      "license": "GPL-2.0",
+      "bundle": true
+    },
+    {
+      "name": "prosystem",
+      "displayName": "ProSystem",
+      "repository": "libretro/prosystem-libretro",
+      "commit": "8a88014287c7a01cd568067e5a557d0a2b2a051f",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "prosystem_libretro.so",
+      "systems": [
+        "openemu.system.7800"
+      ],
+      "license": "GPL-2.0",
+      "bundle": true
+    },
+    {
+      "name": "a5200",
+      "displayName": "a5200",
+      "repository": "libretro/a5200",
+      "commit": "40c6f2f1ad4a3145b328d5baaf010fae6c7e752b",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "a5200_libretro.so",
+      "systems": [
+        "openemu.system.5200"
+      ],
+      "license": "GPL-2.0",
+      "bundle": false
+    },
+    {
+      "name": "atari800",
+      "displayName": "Atari800",
+      "repository": "libretro/libretro-atari800",
+      "commit": "4e7fbc73765c1a9670c7506616046ad1d4ccda51",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "atari800_libretro.so",
+      "systems": [
+        "openemu.system.atari8bit"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": false
+    },
+    {
+      "name": "virtualjaguar",
+      "displayName": "Virtual Jaguar",
+      "repository": "libretro/virtualjaguar-libretro",
+      "commit": "ffea7893a59dd9b9e6f9b85c51627810338b0778",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "virtualjaguar_libretro.so",
+      "systems": [
+        "openemu.system.jaguar"
+      ],
+      "license": "GPL-3.0",
+      "bundle": false
+    },
+    {
+      "name": "freeintv",
+      "displayName": "FreeIntv",
+      "repository": "libretro/FreeIntv",
+      "commit": "ef3e0fe322bec62a7f916c0bb0834c08c348d0b4",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "freeintv_libretro.so",
+      "systems": [
+        "openemu.system.intellivision"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": false
+    },
+    {
+      "name": "o2em",
+      "displayName": "O2EM",
+      "repository": "libretro/libretro-o2em",
+      "commit": "679d6fec04963f6e70a7ec217e3d0ebb1fe472fc",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "o2em_libretro.so",
+      "systems": [
+        "openemu.system.odyssey2"
+      ],
+      "license": "Clarified Artistic",
+      "bundle": false
+    },
+    {
+      "name": "gearcoleco",
+      "displayName": "Gearcoleco",
+      "repository": "drhelius/Gearcoleco",
+      "commit": "be1a3716d2db312c1add1639753258e365f2dfd4",
+      "directory": "platforms/libretro",
+      "makefile": "Makefile",
+      "library": "gearcoleco_libretro.so",
+      "systems": [
+        "openemu.system.colecovision"
+      ],
+      "license": "GPL-3.0",
+      "bundle": false
+    },
+    {
+      "name": "vecx",
+      "displayName": "vecx",
+      "repository": "libretro/libretro-vecx",
+      "commit": "dccff5402a16d1ea7c112095a8e42632bf149506",
+      "directory": ".",
+      "makefile": "Makefile.libretro",
+      "library": "vecx_libretro.so",
+      "systems": [
+        "openemu.system.vectrex"
+      ],
+      "license": "GPL-3.0",
+      "bundle": false
+    },
+    {
+      "name": "potator",
+      "displayName": "Potator",
+      "repository": "libretro/potator",
+      "commit": "227c5f6f3ce74d32e9002ce24c1420288559a860",
+      "directory": "platform/libretro",
+      "makefile": "Makefile",
+      "library": "potator_libretro.so",
+      "systems": [
+        "openemu.system.sv"
+      ],
+      "license": "Public domain (as declared)",
+      "bundle": false
+    },
+    {
+      "name": "opera",
+      "displayName": "Opera",
+      "repository": "libretro/opera-libretro",
+      "commit": "370d9a25c030bb9de4aade371b31045691c40a95",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "opera_libretro.so",
+      "systems": [
+        "openemu.system.3do"
+      ],
+      "license": "LGPL-2.1 with non-commercial terms",
+      "bundle": false
+    },
+    {
+      "name": "picodrive",
+      "displayName": "PicoDrive",
+      "repository": "libretro/picodrive",
+      "commit": "1890c2932234c9d30f4cd3851d02228baae8f09e",
+      "directory": ".",
+      "makefile": "Makefile.libretro",
+      "library": "picodrive_libretro.so",
+      "systems": [
+        "openemu.system.32x"
+      ],
+      "license": "PicoDrive (non-commercial)",
+      "bundle": true
+    },
+    {
+      "name": "pcsx_rearmed",
+      "displayName": "PCSX ReARMed",
+      "repository": "libretro/pcsx_rearmed",
+      "commit": "c8816799b50388e61cfe237fe2cdbb7d8175f20a",
+      "directory": ".",
+      "makefile": "Makefile.libretro",
+      "library": "pcsx_rearmed_libretro.so",
+      "systems": [
+        "openemu.system.psx"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true
+    },
+    {
+      "name": "mupen64plus_next",
+      "displayName": "Mupen64Plus-Next",
+      "repository": "libretro/mupen64plus-libretro-nx",
+      "commit": "15bada85906593376e8fd697f1b0b3af3a20f512",
+      "directory": ".",
+      "makefile": "Makefile",
+      "makeArgs": [
+        "WITH_DYNAREC=x86_64",
+        "HAVE_PARALLEL_RDP=0",
+        "HAVE_PARALLEL_RSP=0"
+      ],
+      "library": "mupen64plus_next_libretro.so",
+      "systems": [
+        "openemu.system.n64"
+      ],
+      "license": "GPL-2.0-or-later",
+      "renderer": "opengl",
+      "bundle": true,
+      "options": {
+        "mupen64plus-rdp-plugin": "gliden64",
+        "mupen64plus-rsp-plugin": "hle",
+        "mupen64plus-cpucore": "dynamic_recompiler",
+        "mupen64plus-EnableOverscan": "Enabled",
+        "mupen64plus-OverscanTop": "9",
+        "mupen64plus-OverscanBottom": "9",
+        "mupen64plus-OverscanLeft": "12",
+        "mupen64plus-OverscanRight": "12"
+      },
+      "optionsReason": "GLideN64 (OpenGL), HLE RSP and the dynarec: the fast desktop combination; ParaLLEl needs Vulkan. The overscan crop takes 7.5% off every edge (9 of 240 lines, 12 of 320 columns), as a CRT did: it hides the black border games draw in the VI overscan (Super Mario 64: 8 lines top and bottom, 3-4 columns each side) and keeps the 4:3 shape exactly."
+    },
+    {
+      "name": "flycast",
+      "displayName": "Flycast",
+      "repository": "flyinghead/flycast",
+      "commit": "5aa091fde632fb332c8d8c34e280d62dc951954c",
+      "build": "cmake",
+      "directory": ".",
+      "cmakeArgs": [
+        "-DLIBRETRO=ON",
+        "-DUSE_VULKAN=OFF",
+        "-DUSE_LUA=OFF",
+        "-DUSE_BREAKPAD=OFF",
+        "-DUSE_HOST_LIBZIP=OFF",
+        "-DUSE_OPENMP=OFF"
+      ],
+      "excludeSubmodules": [
+        "core/deps/SDL",
+        "core/deps/luabridge",
+        "core/deps/breakpad",
+        "core/deps/Vulkan-Headers",
+        "core/deps/VulkanMemoryAllocator",
+        "core/deps/glslang",
+        "core/deps/oboe",
+        "core/deps/Syphon",
+        "core/deps/Spout",
+        "core/deps/discord-rpc",
+        "core/deps/libadrenotools",
+        "core/deps/rcheevos",
+        "core/deps/googletest",
+        "core/deps/libjuice",
+        "core/deps/websocketpp",
+        "core/deps/DreamPicoPort-API",
+        "core/deps/freetype",
+        "core/deps/gamesdk"
+      ],
+      "library": "flycast_libretro.so",
+      "systems": [
+        "openemu.system.dc"
+      ],
+      "license": "GPL-2.0-or-later",
+      "renderer": "opengl",
+      "bundle": true,
+      "options": {
+        "reicast_per_content_vmus": "VMU A1"
+      },
+      "optionsReason": "One VMU per game, kept as that game's own save, instead of eight cards every game shares."
+    },
+    {
+      "name": "ppsspp",
+      "displayName": "PPSSPP",
+      "repository": "hrydgard/ppsspp",
+      "commit": "fa50bb1976065c4f8b1b47af227d367fe9771555",
+      "build": "cmake",
+      "directory": ".",
+      "cmakeArgs": [
+        "-DLIBRETRO=ON",
+        "-DUSING_X11_VULKAN=OFF",
+        "-DUSE_DISCORD=OFF",
+        "-DUSE_MINIUPNPC=OFF"
+      ],
+      "excludeSubmodules": [
+        "pspautotests",
+        "SDL/macOS",
+        "ios/MoltenVK",
+        "ext/libadrenotools",
+        "assets/debugger",
+        "ext/discord-rpc"
+      ],
+      "library": "ppsspp_libretro.so",
+      "assets": "assets",
+      "systems": [
+        "openemu.system.psp"
+      ],
+      "license": "GPL-2.0-or-later",
+      "renderer": "opengl",
+      "bundle": true,
+      "options": {
+        "ppsspp_backend": "opengl"
+      },
+      "optionsReason": "The bridge provides OpenGL only.",
+      "systemFolder": "PPSSPP"
+    }
+  ],
+  "tools": [
+    {
+      "name": "nasm",
+      "url": "https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/nasm-2.16.03.tar.xz",
+      "sha256": "1412a1c760bbd05db026b6c0d1657affd6631cd0a63cddb6f73cc6d4aa616148",
+      "license": "BSD-2-Clause",
+      "note": "Build-time assembler for Mupen64Plus-Next's x86-64 dynarec; not shipped."
+    },
+    {
+      "name": "asm6f",
+      "url": "https://codeload.github.com/freem/asm6f/tar.gz/fd03633e7bf2612d7485280b291f9089197ae74b",
+      "file": "asm6f-fd03633e7bf2.tar.gz",
+      "sha256": "5acbdb2fe3344fdc628ad4d9e12c2548b7195358139a2ea1363846e25c647a32",
+      "license": "public domain (asm6) with asm6f changes, see LICENSE.txt",
+      "note": "Build-time 6502 assembler for OpenDiskSysROM; not shipped."
+    }
+  ],
+  "systemFileReplacements": [
+    {
+      "name": "opendisksysrom",
+      "displayName": "OpenDiskSysROM",
+      "repository": "RetrolariumLab/OpenDiskSysROM",
+      "commit": "b3cbc00d7c5b252c3c33a7e0f740cae97675ce30",
+      "url": "https://codeload.github.com/RetrolariumLab/OpenDiskSysROM/tar.gz/b3cbc00d7c5b252c3c33a7e0f740cae97675ce30",
+      "file": "opendisksysrom-b3cbc00d7c5b.tar.gz",
+      "sha256": "de71a368d6994831cded2f491cbff5540486d39d963bfc8da1e42ad0aa46902e",
+      "license": "LGPL-3.0-only",
+      "core": "nestopia",
+      "system": "openemu.system.fds",
+      "fileName": "disksys.rom",
+      "source": "freedisksys.asm",
+      "assembler": "asm6f",
+      "note": "Clean-room Famicom Disk System BIOS (no Nintendo code). Used only while no Disk System BIOS is installed; an installed disksys.rom always wins."
+    }
+  ]
+}

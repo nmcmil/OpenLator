@@ -1,0 +1,4107 @@
+[
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OE3DOButtonA" : {
+          "x" : 350,
+          "y" : 220
+        },
+        "OE3DOButtonB" : {
+          "x" : 394,
+          "y" : 249
+        },
+        "OE3DOButtonC" : {
+          "x" : 441,
+          "y" : 269
+        },
+        "OE3DOButtonDown" : {
+          "x" : 116,
+          "y" : 220
+        },
+        "OE3DOButtonL" : {
+          "x" : 125,
+          "y" : 350
+        },
+        "OE3DOButtonLeft" : {
+          "x" : 96,
+          "y" : 246
+        },
+        "OE3DOButtonP" : {
+          "x" : 284,
+          "y" : 250
+        },
+        "OE3DOButtonR" : {
+          "x" : 374,
+          "y" : 350
+        },
+        "OE3DOButtonRight" : {
+          "x" : 140,
+          "y" : 246
+        },
+        "OE3DOButtonUp" : {
+          "x" : 116,
+          "y" : 270
+        },
+        "OE3DOButtonX" : {
+          "x" : 218,
+          "y" : 250
+        }
+      },
+      "imageName" : "controller_3do",
+      "maskImageName" : "controller_3do_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OE3DOButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OE3DOButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OE3DOButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OE3DOButtonRight"
+      },
+      {
+        "label" : "P",
+        "name" : "OE3DOButtonP"
+      },
+      {
+        "label" : "X",
+        "name" : "OE3DOButtonX"
+      },
+      {
+        "label" : "L",
+        "name" : "OE3DOButtonL"
+      },
+      {
+        "label" : "R",
+        "name" : "OE3DOButtonR"
+      },
+      {
+        "label" : "A",
+        "name" : "OE3DOButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OE3DOButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OE3DOButtonC"
+      }
+    ],
+    "iconName" : "3do_library",
+    "id" : "openemu.system.3do",
+    "kind" : "console",
+    "name" : "3DO",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "3DO",
+    "supportedExtensions" : [
+      "cue"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEArcadeButton1" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButton2" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButton3" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButton4" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButton5" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButton6" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonInsertCoin" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonP1Start" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonService" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEArcadeButtonUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_arcade",
+      "maskImageName" : "controller_arcade_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEArcadeButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEArcadeButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEArcadeButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEArcadeButtonRight"
+      },
+      {
+        "label" : "Configure",
+        "name" : "OEArcadeUIConfigure"
+      },
+      {
+        "label" : "Insert Coin",
+        "name" : "OEArcadeButtonInsertCoin"
+      },
+      {
+        "label" : "Player Start",
+        "name" : "OEArcadeButtonP1Start"
+      },
+      {
+        "label" : "Service",
+        "name" : "OEArcadeButtonService"
+      },
+      {
+        "label" : "Button 1",
+        "name" : "OEArcadeButton1"
+      },
+      {
+        "label" : "Button 2",
+        "name" : "OEArcadeButton2"
+      },
+      {
+        "label" : "Button 3",
+        "name" : "OEArcadeButton3"
+      },
+      {
+        "label" : "Button 4",
+        "name" : "OEArcadeButton4"
+      },
+      {
+        "label" : "Button 5",
+        "name" : "OEArcadeButton5"
+      },
+      {
+        "label" : "Button 6",
+        "name" : "OEArcadeButton6"
+      }
+    ],
+    "iconName" : "arcade_library",
+    "id" : "openemu.system.arcade",
+    "kind" : "arcade",
+    "name" : "Arcade",
+    "playerCount" : 8,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Arcade",
+    "supportedExtensions" : [
+      "7z",
+      "bin",
+      "chd",
+      "rom",
+      "zip"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEA8ButtonFire" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEA8JoystickDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEA8JoystickLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEA8JoystickRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEA8JoystickUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_atari8bit",
+      "maskImageName" : "controller_atari8bit_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEA8JoystickUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEA8JoystickDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEA8JoystickLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEA8JoystickRight"
+      },
+      {
+        "label" : "Fire",
+        "name" : "OEA8ButtonFire"
+      }
+    ],
+    "iconName" : "atari8bit_library",
+    "id" : "openemu.system.atari8bit",
+    "kind" : "computer",
+    "name" : "Atari 8-bit",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Atari 8-bit",
+    "supportedExtensions" : [
+      "atr",
+      "bas",
+      "com",
+      "rom",
+      "xex",
+      "xfd"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OE2600ButtonDown" : {
+          "x" : 249,
+          "y" : 124
+        },
+        "OE2600ButtonFire1" : {
+          "x" : 158,
+          "y" : 345
+        },
+        "OE2600ButtonLeft" : {
+          "x" : 137,
+          "y" : 232
+        },
+        "OE2600ButtonLeftDiffA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonLeftDiffB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonReset" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonRight" : {
+          "x" : 361,
+          "y" : 232
+        },
+        "OE2600ButtonRightDiffA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonRightDiffB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonSelect" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonTVTypeBlackAndWhite" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonTVTypeColor" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE2600ButtonUp" : {
+          "x" : 249,
+          "y" : 335
+        }
+      },
+      "imageName" : "controller_2600",
+      "maskImageName" : "controller_2600_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "atari2600_library",
+    "id" : "openemu.system.2600",
+    "kind" : "console",
+    "name" : "Atari 2600",
+    "playerCount" : 2,
+    "regionalNames" : {
+      "jp" : "Atari 2800"
+    },
+    "shortName" : "Atari 2600",
+    "supportedExtensions" : [
+      "a26",
+      "bin"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OE5200Button0" : {
+          "x" : 250,
+          "y" : 67
+        },
+        "OE5200Button1" : {
+          "x" : 220,
+          "y" : 157
+        },
+        "OE5200Button2" : {
+          "x" : 250,
+          "y" : 157
+        },
+        "OE5200Button3" : {
+          "x" : 280,
+          "y" : 157
+        },
+        "OE5200Button4" : {
+          "x" : 220,
+          "y" : 127
+        },
+        "OE5200Button5" : {
+          "x" : 250,
+          "y" : 127
+        },
+        "OE5200Button6" : {
+          "x" : 280,
+          "y" : 127
+        },
+        "OE5200Button7" : {
+          "x" : 220,
+          "y" : 97
+        },
+        "OE5200Button8" : {
+          "x" : 250,
+          "y" : 97
+        },
+        "OE5200Button9" : {
+          "x" : 280,
+          "y" : 97
+        },
+        "OE5200ButtonAsterisk" : {
+          "x" : 220,
+          "y" : 67
+        },
+        "OE5200ButtonDown" : {
+          "x" : 250,
+          "y" : 266
+        },
+        "OE5200ButtonFire1" : {
+          "x" : 180,
+          "y" : 350
+        },
+        "OE5200ButtonFire2" : {
+          "x" : 320,
+          "y" : 350
+        },
+        "OE5200ButtonLeft" : {
+          "x" : 222,
+          "y" : 294
+        },
+        "OE5200ButtonPause" : {
+          "x" : 250,
+          "y" : 370
+        },
+        "OE5200ButtonPound" : {
+          "x" : 280,
+          "y" : 67
+        },
+        "OE5200ButtonReset" : {
+          "x" : 290,
+          "y" : 370
+        },
+        "OE5200ButtonRight" : {
+          "x" : 278,
+          "y" : 294
+        },
+        "OE5200ButtonStart" : {
+          "x" : 210,
+          "y" : 370
+        },
+        "OE5200ButtonUp" : {
+          "x" : 250,
+          "y" : 322
+        }
+      },
+      "imageName" : "controller_5200",
+      "maskImageName" : "controller_5200_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "atari5200_library",
+    "id" : "openemu.system.5200",
+    "kind" : "console",
+    "name" : "Atari 5200",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Atari 5200",
+    "supportedExtensions" : [
+      "a52",
+      "bin"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OE7800ButtonDown" : {
+          "x" : 244,
+          "y" : 239
+        },
+        "OE7800ButtonFire1" : {
+          "x" : 182,
+          "y" : 327
+        },
+        "OE7800ButtonFire2" : {
+          "x" : 300,
+          "y" : 327
+        },
+        "OE7800ButtonLeft" : {
+          "x" : 222,
+          "y" : 261
+        },
+        "OE7800ButtonLeftDiff" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE7800ButtonPause" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE7800ButtonReset" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE7800ButtonRight" : {
+          "x" : 264,
+          "y" : 261
+        },
+        "OE7800ButtonRightDiff" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE7800ButtonSelect" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OE7800ButtonUp" : {
+          "x" : 244,
+          "y" : 284
+        }
+      },
+      "imageName" : "controller_7800",
+      "maskImageName" : "controller_7800_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OE7800ButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OE7800ButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OE7800ButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OE7800ButtonRight"
+      },
+      {
+        "label" : "Fire 1",
+        "name" : "OE7800ButtonFire1"
+      },
+      {
+        "label" : "Fire 2",
+        "name" : "OE7800ButtonFire2"
+      },
+      {
+        "label" : "Select",
+        "name" : "OE7800ButtonSelect"
+      },
+      {
+        "label" : "Console Pause",
+        "name" : "OE7800ButtonPause"
+      },
+      {
+        "label" : "Console Reset",
+        "name" : "OE7800ButtonReset"
+      },
+      {
+        "label" : "L Diff",
+        "name" : "OE7800ButtonLeftDiff"
+      },
+      {
+        "label" : "R Diff",
+        "name" : "OE7800ButtonRightDiff"
+      }
+    ],
+    "iconName" : "atari7800_library",
+    "id" : "openemu.system.7800",
+    "kind" : "console",
+    "name" : "Atari 7800",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Atari 7800",
+    "supportedExtensions" : [
+      "a78"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEJaguarButton0" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton1" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton2" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton3" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton4" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton5" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton6" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton7" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton8" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButton9" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonAsterisk" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonC" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonOption" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonPause" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonPound" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEJaguarButtonUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_jaguar",
+      "maskImageName" : "controller_jaguar_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "jaguar_library",
+    "id" : "openemu.system.jaguar",
+    "kind" : "console",
+    "name" : "Atari Jaguar",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Atari Jaguar",
+    "supportedExtensions" : [
+      "j64",
+      "jag"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OELynxButtonA" : {
+          "x" : 433,
+          "y" : 310
+        },
+        "OELynxButtonB" : {
+          "x" : 394,
+          "y" : 300
+        },
+        "OELynxButtonDown" : {
+          "x" : 71,
+          "y" : 209
+        },
+        "OELynxButtonLeft" : {
+          "x" : 50,
+          "y" : 228
+        },
+        "OELynxButtonOption1" : {
+          "x" : 363,
+          "y" : 265
+        },
+        "OELynxButtonOption2" : {
+          "x" : 362,
+          "y" : 190
+        },
+        "OELynxButtonRight" : {
+          "x" : 93,
+          "y" : 228
+        },
+        "OELynxButtonUp" : {
+          "x" : 71,
+          "y" : 253
+        }
+      },
+      "imageName" : "controller_lynx",
+      "maskImageName" : "controller_lynx_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OELynxButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OELynxButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OELynxButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OELynxButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OELynxButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OELynxButtonB"
+      },
+      {
+        "label" : "Option 1",
+        "name" : "OELynxButtonOption1"
+      },
+      {
+        "label" : "Option 2",
+        "name" : "OELynxButtonOption2"
+      }
+    ],
+    "iconName" : "lynx_library",
+    "id" : "openemu.system.lynx",
+    "kind" : "handheld",
+    "name" : "Atari Lynx",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Atari Lynx",
+    "supportedExtensions" : [
+      "lnx"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEColecoVisionButton0" : {
+          "x" : 250,
+          "y" : 75
+        },
+        "OEColecoVisionButton1" : {
+          "x" : 208,
+          "y" : 212
+        },
+        "OEColecoVisionButton2" : {
+          "x" : 250,
+          "y" : 212
+        },
+        "OEColecoVisionButton3" : {
+          "x" : 292,
+          "y" : 212
+        },
+        "OEColecoVisionButton4" : {
+          "x" : 208,
+          "y" : 165
+        },
+        "OEColecoVisionButton5" : {
+          "x" : 250,
+          "y" : 165
+        },
+        "OEColecoVisionButton6" : {
+          "x" : 292,
+          "y" : 165
+        },
+        "OEColecoVisionButton7" : {
+          "x" : 208,
+          "y" : 120
+        },
+        "OEColecoVisionButton8" : {
+          "x" : 250,
+          "y" : 120
+        },
+        "OEColecoVisionButton9" : {
+          "x" : 292,
+          "y" : 120
+        },
+        "OEColecoVisionButtonAsterisk" : {
+          "x" : 208,
+          "y" : 75
+        },
+        "OEColecoVisionButtonDown" : {
+          "x" : 250,
+          "y" : 346
+        },
+        "OEColecoVisionButtonLeft" : {
+          "x" : 223,
+          "y" : 373
+        },
+        "OEColecoVisionButtonLeftAction" : {
+          "x" : 178,
+          "y" : 296
+        },
+        "OEColecoVisionButtonPound" : {
+          "x" : 292,
+          "y" : 75
+        },
+        "OEColecoVisionButtonRight" : {
+          "x" : 276,
+          "y" : 373
+        },
+        "OEColecoVisionButtonRightAction" : {
+          "x" : 323,
+          "y" : 296
+        },
+        "OEColecoVisionButtonUp" : {
+          "x" : 250,
+          "y" : 400
+        }
+      },
+      "imageName" : "controller_colecovision",
+      "maskImageName" : "controller_colecovision_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "colecovision_library",
+    "id" : "openemu.system.colecovision",
+    "kind" : "console",
+    "name" : "ColecoVision",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "ColecoVision",
+    "supportedExtensions" : [
+      "col",
+      "rom"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEC64ButtonFire" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64ButtonJump" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64JoystickDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64JoystickLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64JoystickRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64JoystickUp" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEC64SwapJoysticks" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_computer",
+      "maskImageName" : "controller_computer_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEC64JoystickUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEC64JoystickDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEC64JoystickLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEC64JoystickRight"
+      },
+      {
+        "label" : "Fire",
+        "name" : "OEC64ButtonFire"
+      },
+      {
+        "label" : "Jump",
+        "name" : "OEC64ButtonJump"
+      },
+      {
+        "label" : "Swap Joysticks",
+        "name" : "OEC64SwapJoysticks"
+      }
+    ],
+    "iconName" : "c64_library",
+    "id" : "openemu.system.c64",
+    "kind" : "computer",
+    "name" : "Commodore 64",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Commodore 64",
+    "supportedExtensions" : [
+      "crt",
+      "d64",
+      "d71",
+      "d81",
+      "g64",
+      "p00",
+      "p64",
+      "prg",
+      "t64",
+      "tap",
+      "x64"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEDCAnalogDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCAnalogL" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCAnalogLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCAnalogR" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCAnalogRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCAnalogUp" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonStart" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonUp" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonX" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEDCButtonY" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_dc",
+      "maskImageName" : "controller_dc_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "dc_library",
+    "id" : "openemu.system.dc",
+    "kind" : "console",
+    "name" : "Dreamcast",
+    "playerCount" : 4,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Dreamcast",
+    "supportedExtensions" : [
+      "cdi",
+      "gdi"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEFDSButtonA" : {
+          "x" : 399,
+          "y" : 183
+        },
+        "OEFDSButtonB" : {
+          "x" : 341,
+          "y" : 183
+        },
+        "OEFDSButtonChangeSide" : {
+          "x" : 341,
+          "y" : 183
+        },
+        "OEFDSButtonDown" : {
+          "x" : 109,
+          "y" : 178
+        },
+        "OEFDSButtonLeft" : {
+          "x" : 86,
+          "y" : 201
+        },
+        "OEFDSButtonRight" : {
+          "x" : 133,
+          "y" : 201
+        },
+        "OEFDSButtonSelect" : {
+          "x" : 210,
+          "y" : 180
+        },
+        "OEFDSButtonStart" : {
+          "x" : 259,
+          "y" : 180
+        },
+        "OEFDSButtonUp" : {
+          "x" : 109,
+          "y" : 225
+        }
+      },
+      "imageName" : "controller_fc",
+      "maskImageName" : "controller_fc_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEFDSButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEFDSButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEFDSButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEFDSButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEFDSButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEFDSButtonSelect"
+      },
+      {
+        "label" : "A",
+        "name" : "OEFDSButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEFDSButtonB"
+      },
+      {
+        "label" : "Change Disk Side",
+        "name" : "OEFDSButtonChangeSide"
+      }
+    ],
+    "iconName" : "famicom_library",
+    "id" : "openemu.system.fds",
+    "kind" : "console",
+    "name" : "Famicom Disk System",
+    "playerCount" : 4,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Famicom Disk System",
+    "supportedExtensions" : [
+      "fds"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEGBButtonA" : {
+          "x" : 340,
+          "y" : 166
+        },
+        "OEGBButtonB" : {
+          "x" : 300,
+          "y" : 149
+        },
+        "OEGBButtonDown" : {
+          "x" : 178,
+          "y" : 134
+        },
+        "OEGBButtonLeft" : {
+          "x" : 156,
+          "y" : 153
+        },
+        "OEGBButtonRight" : {
+          "x" : 197,
+          "y" : 154
+        },
+        "OEGBButtonSelect" : {
+          "x" : 217,
+          "y" : 94
+        },
+        "OEGBButtonStart" : {
+          "x" : 258,
+          "y" : 94
+        },
+        "OEGBButtonUp" : {
+          "x" : 178,
+          "y" : 172
+        }
+      },
+      "imageName" : "controller_gb",
+      "maskImageName" : "controller_gb_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEGBButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEGBButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEGBButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEGBButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEGBButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEGBButtonSelect"
+      },
+      {
+        "label" : "A",
+        "name" : "OEGBButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEGBButtonB"
+      }
+    ],
+    "iconName" : "gameboy_library",
+    "id" : "openemu.system.gb",
+    "kind" : "handheld",
+    "name" : "Game Boy",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Game Boy",
+    "supportedExtensions" : [
+      "gb",
+      "gbc",
+      "sgb"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEGBAButtonA" : {
+          "x" : 424,
+          "y" : 250
+        },
+        "OEGBAButtonB" : {
+          "x" : 387,
+          "y" : 236
+        },
+        "OEGBAButtonDown" : {
+          "x" : 96,
+          "y" : 226
+        },
+        "OEGBAButtonL" : {
+          "x" : 81,
+          "y" : 325
+        },
+        "OEGBAButtonLeft" : {
+          "x" : 78,
+          "y" : 243
+        },
+        "OEGBAButtonR" : {
+          "x" : 419,
+          "y" : 325
+        },
+        "OEGBAButtonRight" : {
+          "x" : 118,
+          "y" : 243
+        },
+        "OEGBAButtonSelect" : {
+          "x" : 123,
+          "y" : 161
+        },
+        "OEGBAButtonStart" : {
+          "x" : 123,
+          "y" : 185
+        },
+        "OEGBAButtonUp" : {
+          "x" : 96,
+          "y" : 261
+        }
+      },
+      "imageName" : "controller_gba",
+      "maskImageName" : "controller_gba_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEGBAButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEGBAButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEGBAButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEGBAButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEGBAButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEGBAButtonSelect"
+      },
+      {
+        "label" : "A",
+        "name" : "OEGBAButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEGBAButtonB"
+      },
+      {
+        "label" : "L",
+        "name" : "OEGBAButtonL"
+      },
+      {
+        "label" : "R",
+        "name" : "OEGBAButtonR"
+      }
+    ],
+    "iconName" : "gba_library",
+    "id" : "openemu.system.gba",
+    "kind" : "handheld",
+    "name" : "Game Boy Advance",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Game Boy Advance",
+    "supportedExtensions" : [
+      "gba"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEGGButtonA" : {
+          "x" : 404,
+          "y" : 220
+        },
+        "OEGGButtonB" : {
+          "x" : 437,
+          "y" : 248
+        },
+        "OEGGButtonDown" : {
+          "x" : 73,
+          "y" : 228
+        },
+        "OEGGButtonLeft" : {
+          "x" : 55,
+          "y" : 248
+        },
+        "OEGGButtonRight" : {
+          "x" : 95,
+          "y" : 248
+        },
+        "OEGGButtonStart" : {
+          "x" : 400,
+          "y" : 288
+        },
+        "OEGGButtonUp" : {
+          "x" : 73,
+          "y" : 268
+        }
+      },
+      "imageName" : "controller_gamegear",
+      "maskImageName" : "controller_gamegear_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "gamegear_library",
+    "id" : "openemu.system.gg",
+    "kind" : "handheld",
+    "name" : "Game Gear",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Game Gear",
+    "supportedExtensions" : [
+      "gg"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEGCAnalogCDown" : {
+          "x" : 318,
+          "y" : 190
+        },
+        "OEGCAnalogCLeft" : {
+          "x" : 300,
+          "y" : 212
+        },
+        "OEGCAnalogCRight" : {
+          "x" : 340,
+          "y" : 212
+        },
+        "OEGCAnalogCUp" : {
+          "x" : 318,
+          "y" : 235
+        },
+        "OEGCAnalogDown" : {
+          "x" : 113,
+          "y" : 300
+        },
+        "OEGCAnalogLeft" : {
+          "x" : 90,
+          "y" : 317
+        },
+        "OEGCAnalogRight" : {
+          "x" : 130,
+          "y" : 317
+        },
+        "OEGCAnalogUp" : {
+          "x" : 113,
+          "y" : 340
+        },
+        "OEGCButtonA" : {
+          "x" : 387,
+          "y" : 314
+        },
+        "OEGCButtonB" : {
+          "x" : 338,
+          "y" : 287
+        },
+        "OEGCButtonDown" : {
+          "x" : 182,
+          "y" : 190
+        },
+        "OEGCButtonL" : {
+          "x" : 95,
+          "y" : 400
+        },
+        "OEGCButtonLeft" : {
+          "x" : 160,
+          "y" : 212
+        },
+        "OEGCButtonR" : {
+          "x" : 400,
+          "y" : 400
+        },
+        "OEGCButtonRight" : {
+          "x" : 205,
+          "y" : 212
+        },
+        "OEGCButtonStart" : {
+          "x" : 250,
+          "y" : 306
+        },
+        "OEGCButtonUp" : {
+          "x" : 182,
+          "y" : 235
+        },
+        "OEGCButtonX" : {
+          "x" : 436,
+          "y" : 324
+        },
+        "OEGCButtonY" : {
+          "x" : 380,
+          "y" : 362
+        },
+        "OEGCButtonZ" : {
+          "x" : 430,
+          "y" : 390
+        }
+      },
+      "imageName" : "controller_gc",
+      "maskImageName" : "controller_gc_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "gamecube_library",
+    "id" : "openemu.system.gc",
+    "kind" : "console",
+    "name" : "GameCube",
+    "playerCount" : 4,
+    "regionalNames" : {
+
+    },
+    "shortName" : "GameCube",
+    "supportedExtensions" : [
+      "ciso",
+      "gcm",
+      "gcz",
+      "iso",
+      "rvz"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEIntellivisionButton0" : {
+          "x" : 250,
+          "y" : 218
+        },
+        "OEIntellivisionButton1" : {
+          "x" : 212,
+          "y" : 332
+        },
+        "OEIntellivisionButton2" : {
+          "x" : 250,
+          "y" : 332
+        },
+        "OEIntellivisionButton3" : {
+          "x" : 288,
+          "y" : 332
+        },
+        "OEIntellivisionButton4" : {
+          "x" : 212,
+          "y" : 294
+        },
+        "OEIntellivisionButton5" : {
+          "x" : 250,
+          "y" : 294
+        },
+        "OEIntellivisionButton6" : {
+          "x" : 288,
+          "y" : 294
+        },
+        "OEIntellivisionButton7" : {
+          "x" : 212,
+          "y" : 256
+        },
+        "OEIntellivisionButton8" : {
+          "x" : 250,
+          "y" : 256
+        },
+        "OEIntellivisionButton9" : {
+          "x" : 288,
+          "y" : 256
+        },
+        "OEIntellivisionButtonBottomLeftAction" : {
+          "x" : 170,
+          "y" : 250
+        },
+        "OEIntellivisionButtonBottomRightAction" : {
+          "x" : 334,
+          "y" : 250
+        },
+        "OEIntellivisionButtonClear" : {
+          "x" : 212,
+          "y" : 218
+        },
+        "OEIntellivisionButtonDown" : {
+          "x" : 251,
+          "y" : 95
+        },
+        "OEIntellivisionButtonEnter" : {
+          "x" : 288,
+          "y" : 218
+        },
+        "OEIntellivisionButtonLeft" : {
+          "x" : 228,
+          "y" : 118
+        },
+        "OEIntellivisionButtonRight" : {
+          "x" : 273,
+          "y" : 118
+        },
+        "OEIntellivisionButtonTopAction" : {
+          "x" : 170,
+          "y" : 300
+        },
+        "OEIntellivisionButtonUp" : {
+          "x" : 251,
+          "y" : 140
+        }
+      },
+      "imageName" : "controller_intellivision",
+      "maskImageName" : "controller_intellivision_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "intellivision_library",
+    "id" : "openemu.system.intellivision",
+    "kind" : "console",
+    "name" : "Intellivision",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Intellivision",
+    "supportedExtensions" : [
+      "bin",
+      "int",
+      "intv",
+      "rom"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEMSXButtonA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEMSXButtonB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEMSXButtonDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEMSXButtonLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEMSXButtonRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEMSXButtonUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_msx",
+      "maskImageName" : "controller_msx_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEMSXButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEMSXButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEMSXButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEMSXButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OEMSXButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEMSXButtonB"
+      }
+    ],
+    "iconName" : "msx_library",
+    "id" : "openemu.system.msx",
+    "kind" : "computer",
+    "name" : "MSX",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "MSX",
+    "supportedExtensions" : [
+      "cas",
+      "dsk",
+      "mx1",
+      "mx2",
+      "rom"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OENGPButtonA" : {
+          "x" : 378,
+          "y" : 250
+        },
+        "OENGPButtonB" : {
+          "x" : 418,
+          "y" : 284
+        },
+        "OENGPButtonDown" : {
+          "x" : 100,
+          "y" : 240
+        },
+        "OENGPButtonLeft" : {
+          "x" : 90,
+          "y" : 250
+        },
+        "OENGPButtonOption" : {
+          "x" : 418,
+          "y" : 335
+        },
+        "OENGPButtonRight" : {
+          "x" : 110,
+          "y" : 250
+        },
+        "OENGPButtonUp" : {
+          "x" : 100,
+          "y" : 260
+        }
+      },
+      "imageName" : "controller_ngp",
+      "maskImageName" : "controller_ngp_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OENGPButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OENGPButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OENGPButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OENGPButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OENGPButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OENGPButtonB"
+      },
+      {
+        "label" : "Option",
+        "name" : "OENGPButtonOption"
+      }
+    ],
+    "iconName" : "neogeopocket_library",
+    "id" : "openemu.system.ngp",
+    "kind" : "handheld",
+    "name" : "NeoGeo Pocket",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "NeoGeo Pocket",
+    "supportedExtensions" : [
+      "ngc",
+      "ngp",
+      "npc"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OENESButtonA" : {
+          "x" : 391,
+          "y" : 188
+        },
+        "OENESButtonB" : {
+          "x" : 334,
+          "y" : 188
+        },
+        "OENESButtonDown" : {
+          "x" : 109,
+          "y" : 188
+        },
+        "OENESButtonLeft" : {
+          "x" : 86,
+          "y" : 211
+        },
+        "OENESButtonRight" : {
+          "x" : 133,
+          "y" : 211
+        },
+        "OENESButtonSelect" : {
+          "x" : 206,
+          "y" : 189
+        },
+        "OENESButtonStart" : {
+          "x" : 256,
+          "y" : 189
+        },
+        "OENESButtonUp" : {
+          "x" : 109,
+          "y" : 235
+        }
+      },
+      "imageName" : "controller_nes",
+      "maskImageName" : "controller_nes_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OENESButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OENESButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OENESButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OENESButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OENESButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OENESButtonSelect"
+      },
+      {
+        "label" : "A",
+        "name" : "OENESButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OENESButtonB"
+      }
+    ],
+    "iconName" : "nes_library",
+    "id" : "openemu.system.nes",
+    "kind" : "console",
+    "name" : "Nintendo (NES)",
+    "playerCount" : 4,
+    "regionalNames" : {
+      "jp" : "Famicom"
+    },
+    "shortName" : "NES",
+    "supportedExtensions" : [
+      "nes"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEN64AnalogDown" : {
+          "x" : 250,
+          "y" : 175
+        },
+        "OEN64AnalogLeft" : {
+          "x" : 230,
+          "y" : 194
+        },
+        "OEN64AnalogRight" : {
+          "x" : 270,
+          "y" : 194
+        },
+        "OEN64AnalogUp" : {
+          "x" : 250,
+          "y" : 214
+        },
+        "OEN64ButtonA" : {
+          "x" : 353,
+          "y" : 246
+        },
+        "OEN64ButtonB" : {
+          "x" : 325,
+          "y" : 273
+        },
+        "OEN64ButtonCDown" : {
+          "x" : 383,
+          "y" : 276
+        },
+        "OEN64ButtonCLeft" : {
+          "x" : 359,
+          "y" : 300
+        },
+        "OEN64ButtonCRight" : {
+          "x" : 407,
+          "y" : 300
+        },
+        "OEN64ButtonCUp" : {
+          "x" : 383,
+          "y" : 324
+        },
+        "OEN64ButtonDPadDown" : {
+          "x" : 127,
+          "y" : 265
+        },
+        "OEN64ButtonDPadLeft" : {
+          "x" : 104,
+          "y" : 285
+        },
+        "OEN64ButtonDPadRight" : {
+          "x" : 149,
+          "y" : 285
+        },
+        "OEN64ButtonDPadUp" : {
+          "x" : 127,
+          "y" : 307
+        },
+        "OEN64ButtonL" : {
+          "x" : 125,
+          "y" : 373
+        },
+        "OEN64ButtonR" : {
+          "x" : 374,
+          "y" : 373
+        },
+        "OEN64ButtonStart" : {
+          "x" : 250,
+          "y" : 271
+        },
+        "OEN64ButtonZ" : {
+          "x" : 250,
+          "y" : 236
+        }
+      },
+      "imageName" : "controller_n64",
+      "maskImageName" : "controller_n64_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "n64_library",
+    "id" : "openemu.system.n64",
+    "kind" : "console",
+    "name" : "Nintendo 64",
+    "playerCount" : 4,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Nintendo 64",
+    "supportedExtensions" : [
+      "n64",
+      "v64",
+      "z64"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OENDSButtonA" : {
+          "x" : 408,
+          "y" : 158
+        },
+        "OENDSButtonB" : {
+          "x" : 387,
+          "y" : 137
+        },
+        "OENDSButtonDebug" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OENDSButtonDown" : {
+          "x" : 111,
+          "y" : 132
+        },
+        "OENDSButtonL" : {
+          "x" : 97,
+          "y" : 229
+        },
+        "OENDSButtonLeft" : {
+          "x" : 93,
+          "y" : 150
+        },
+        "OENDSButtonLid" : {
+          "x" : 249,
+          "y" : 404
+        },
+        "OENDSButtonMicrophone" : {
+          "x" : 249,
+          "y" : 230
+        },
+        "OENDSButtonR" : {
+          "x" : 402,
+          "y" : 229
+        },
+        "OENDSButtonRight" : {
+          "x" : 129,
+          "y" : 150
+        },
+        "OENDSButtonSelect" : {
+          "x" : 361,
+          "y" : 71
+        },
+        "OENDSButtonStart" : {
+          "x" : 361,
+          "y" : 92
+        },
+        "OENDSButtonUp" : {
+          "x" : 111,
+          "y" : 168
+        },
+        "OENDSButtonX" : {
+          "x" : 387,
+          "y" : 179
+        },
+        "OENDSButtonY" : {
+          "x" : 366,
+          "y" : 158
+        }
+      },
+      "imageName" : "controller_nds",
+      "maskImageName" : "controller_nds_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OENDSButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OENDSButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OENDSButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OENDSButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OENDSButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OENDSButtonB"
+      },
+      {
+        "label" : "X",
+        "name" : "OENDSButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OENDSButtonY"
+      },
+      {
+        "label" : "Left Trigger",
+        "name" : "OENDSButtonL"
+      },
+      {
+        "label" : "Right Trigger",
+        "name" : "OENDSButtonR"
+      },
+      {
+        "label" : "Start",
+        "name" : "OENDSButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OENDSButtonSelect"
+      },
+      {
+        "label" : "Lid",
+        "name" : "OENDSButtonLid"
+      },
+      {
+        "label" : "Mic",
+        "name" : "OENDSButtonMicrophone"
+      }
+    ],
+    "iconName" : "nds_library",
+    "id" : "openemu.system.nds",
+    "kind" : "handheld",
+    "name" : "Nintendo DS",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Nintendo DS",
+    "supportedExtensions" : [
+      "nds"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEOdyssey2ButtonAction" : {
+          "x" : 198,
+          "y" : 315
+        },
+        "OEOdyssey2ButtonDown" : {
+          "x" : 249,
+          "y" : 215
+        },
+        "OEOdyssey2ButtonLeft" : {
+          "x" : 230,
+          "y" : 235
+        },
+        "OEOdyssey2ButtonRight" : {
+          "x" : 270,
+          "y" : 235
+        },
+        "OEOdyssey2ButtonUp" : {
+          "x" : 249,
+          "y" : 255
+        }
+      },
+      "imageName" : "controller_odyssey2",
+      "maskImageName" : "controller_odyssey2_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEOdyssey2ButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEOdyssey2ButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEOdyssey2ButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEOdyssey2ButtonRight"
+      },
+      {
+        "label" : "Action",
+        "name" : "OEOdyssey2ButtonAction"
+      }
+    ],
+    "iconName" : "odyssey2_library",
+    "id" : "openemu.system.odyssey2",
+    "kind" : "console",
+    "name" : "Odyssey²",
+    "playerCount" : 2,
+    "regionalNames" : {
+      "eu" : "Videopac+"
+    },
+    "shortName" : "Odyssey²",
+    "supportedExtensions" : [
+      "bin"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPCFXButton1" : {
+          "x" : 450,
+          "y" : 238
+        },
+        "OEPCFXButton2" : {
+          "x" : 406,
+          "y" : 226
+        },
+        "OEPCFXButton3" : {
+          "x" : 368,
+          "y" : 204
+        },
+        "OEPCFXButton4" : {
+          "x" : 350,
+          "y" : 250
+        },
+        "OEPCFXButton5" : {
+          "x" : 390,
+          "y" : 268
+        },
+        "OEPCFXButton6" : {
+          "x" : 432,
+          "y" : 280
+        },
+        "OEPCFXButtonDown" : {
+          "x" : 98,
+          "y" : 206
+        },
+        "OEPCFXButtonLeft" : {
+          "x" : 66,
+          "y" : 238
+        },
+        "OEPCFXButtonRight" : {
+          "x" : 130,
+          "y" : 238
+        },
+        "OEPCFXButtonRun" : {
+          "x" : 268,
+          "y" : 194
+        },
+        "OEPCFXButtonSelect" : {
+          "x" : 228,
+          "y" : 194
+        },
+        "OEPCFXButtonUp" : {
+          "x" : 98,
+          "y" : 268
+        }
+      },
+      "imageName" : "controller_pcfx",
+      "maskImageName" : "controller_pcfx_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEPCFXButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPCFXButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPCFXButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPCFXButtonRight"
+      },
+      {
+        "label" : "Run",
+        "name" : "OEPCFXButtonRun"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEPCFXButtonSelect"
+      },
+      {
+        "label" : "1",
+        "name" : "OEPCFXButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEPCFXButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEPCFXButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEPCFXButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEPCFXButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEPCFXButton6"
+      }
+    ],
+    "iconName" : "pcfx_library",
+    "id" : "openemu.system.pcfx",
+    "kind" : "console",
+    "name" : "PC-FX",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "PC-FX",
+    "supportedExtensions" : [
+      "ccd",
+      "cue",
+      "m3u"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPMButtonA" : {
+          "x" : 96,
+          "y" : 226
+        },
+        "OEPMButtonB" : {
+          "x" : 78,
+          "y" : 243
+        },
+        "OEPMButtonC" : {
+          "x" : 118,
+          "y" : 243
+        },
+        "OEPMButtonDown" : {
+          "x" : 123,
+          "y" : 161
+        },
+        "OEPMButtonLeft" : {
+          "x" : 424,
+          "y" : 250
+        },
+        "OEPMButtonMenu" : {
+          "x" : 96,
+          "y" : 261
+        },
+        "OEPMButtonPower" : {
+          "x" : 81,
+          "y" : 325
+        },
+        "OEPMButtonRight" : {
+          "x" : 387,
+          "y" : 236
+        },
+        "OEPMButtonShake" : {
+          "x" : 419,
+          "y" : 325
+        },
+        "OEPMButtonUp" : {
+          "x" : 123,
+          "y" : 185
+        }
+      },
+      "imageName" : "controller_pokemonmini",
+      "maskImageName" : "controller_pokemonmini_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEPMButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPMButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPMButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPMButtonRight"
+      },
+      {
+        "label" : "Menu",
+        "name" : "OEPMButtonMenu"
+      },
+      {
+        "label" : "Power",
+        "name" : "OEPMButtonPower"
+      },
+      {
+        "label" : "Shake",
+        "name" : "OEPMButtonShake"
+      },
+      {
+        "label" : "A",
+        "name" : "OEPMButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEPMButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OEPMButtonC"
+      }
+    ],
+    "iconName" : "pokemonmini_library",
+    "id" : "openemu.system.pokemonmini",
+    "kind" : "handheld",
+    "name" : "Pokémon mini",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Pokémon mini",
+    "supportedExtensions" : [
+      "min"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESega32XButtonA" : {
+          "x" : 318,
+          "y" : 200
+        },
+        "OESega32XButtonB" : {
+          "x" : 362,
+          "y" : 219
+        },
+        "OESega32XButtonC" : {
+          "x" : 405,
+          "y" : 232
+        },
+        "OESega32XButtonDown" : {
+          "x" : 140,
+          "y" : 215
+        },
+        "OESega32XButtonLeft" : {
+          "x" : 111,
+          "y" : 239
+        },
+        "OESega32XButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESega32XButtonRight" : {
+          "x" : 168,
+          "y" : 239
+        },
+        "OESega32XButtonStart" : {
+          "x" : 241,
+          "y" : 240
+        },
+        "OESega32XButtonUp" : {
+          "x" : 140,
+          "y" : 265
+        },
+        "OESega32XButtonX" : {
+          "x" : 304,
+          "y" : 243
+        },
+        "OESega32XButtonY" : {
+          "x" : 340,
+          "y" : 260
+        },
+        "OESega32XButtonZ" : {
+          "x" : 377,
+          "y" : 272
+        }
+      },
+      "imageName" : "controller_genesis",
+      "maskImageName" : "controller_genesis_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OESega32XButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESega32XButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESega32XButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESega32XButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OESega32XButtonStart"
+      },
+      {
+        "label" : "Mode",
+        "name" : "OESega32XButtonMode"
+      },
+      {
+        "label" : "A",
+        "name" : "OESega32XButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OESega32XButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OESega32XButtonC"
+      },
+      {
+        "label" : "X",
+        "name" : "OESega32XButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OESega32XButtonY"
+      },
+      {
+        "label" : "Z",
+        "name" : "OESega32XButtonZ"
+      }
+    ],
+    "iconName" : "32x_na_library",
+    "id" : "openemu.system.32x",
+    "kind" : "console",
+    "name" : "Sega 32X",
+    "playerCount" : 2,
+    "regionalNames" : {
+      "eu" : "Sega Mega Drive 32X",
+      "jp" : "Sega Super 32X"
+    },
+    "shortName" : "Sega 32X",
+    "supportedExtensions" : [
+      "32x",
+      "bin"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESMSButtonA" : {
+          "x" : 333,
+          "y" : 202
+        },
+        "OESMSButtonB" : {
+          "x" : 403,
+          "y" : 202
+        },
+        "OESMSButtonDown" : {
+          "x" : 145,
+          "y" : 181
+        },
+        "OESMSButtonLeft" : {
+          "x" : 107,
+          "y" : 226
+        },
+        "OESMSButtonRight" : {
+          "x" : 184,
+          "y" : 226
+        },
+        "OESMSButtonStart" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESMSButtonUp" : {
+          "x" : 145,
+          "y" : 264
+        }
+      },
+      "imageName" : "controller_sms",
+      "maskImageName" : "controller_sms_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "sms_library",
+    "id" : "openemu.system.sms",
+    "kind" : "console",
+    "name" : "Sega Master System",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Sega Master System",
+    "supportedExtensions" : [
+      "sms"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEGenesisButtonA" : {
+          "x" : 318,
+          "y" : 200
+        },
+        "OEGenesisButtonB" : {
+          "x" : 362,
+          "y" : 219
+        },
+        "OEGenesisButtonC" : {
+          "x" : 405,
+          "y" : 232
+        },
+        "OEGenesisButtonDown" : {
+          "x" : 140,
+          "y" : 215
+        },
+        "OEGenesisButtonLeft" : {
+          "x" : 111,
+          "y" : 239
+        },
+        "OEGenesisButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEGenesisButtonRight" : {
+          "x" : 168,
+          "y" : 239
+        },
+        "OEGenesisButtonStart" : {
+          "x" : 241,
+          "y" : 240
+        },
+        "OEGenesisButtonUp" : {
+          "x" : 140,
+          "y" : 265
+        },
+        "OEGenesisButtonX" : {
+          "x" : 304,
+          "y" : 243
+        },
+        "OEGenesisButtonY" : {
+          "x" : 340,
+          "y" : 260
+        },
+        "OEGenesisButtonZ" : {
+          "x" : 377,
+          "y" : 272
+        }
+      },
+      "imageName" : "controller_genesis",
+      "maskImageName" : "controller_genesis_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEGenesisButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEGenesisButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEGenesisButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEGenesisButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEGenesisButtonStart"
+      },
+      {
+        "label" : "Mode",
+        "name" : "OEGenesisButtonMode"
+      },
+      {
+        "label" : "A",
+        "name" : "OEGenesisButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEGenesisButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OEGenesisButtonC"
+      },
+      {
+        "label" : "X",
+        "name" : "OEGenesisButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OEGenesisButtonY"
+      },
+      {
+        "label" : "Z",
+        "name" : "OEGenesisButtonZ"
+      }
+    ],
+    "iconName" : "genesis_library",
+    "id" : "openemu.system.sg",
+    "kind" : "console",
+    "name" : "Sega Mega Drive",
+    "playerCount" : 8,
+    "regionalNames" : {
+      "na" : "Sega Genesis"
+    },
+    "shortName" : "Sega Mega Drive",
+    "supportedExtensions" : [
+      "bin",
+      "gen",
+      "md",
+      "smd"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESegaCDButtonA" : {
+          "x" : 318,
+          "y" : 200
+        },
+        "OESegaCDButtonB" : {
+          "x" : 362,
+          "y" : 219
+        },
+        "OESegaCDButtonC" : {
+          "x" : 405,
+          "y" : 232
+        },
+        "OESegaCDButtonDown" : {
+          "x" : 140,
+          "y" : 215
+        },
+        "OESegaCDButtonLeft" : {
+          "x" : 111,
+          "y" : 239
+        },
+        "OESegaCDButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESegaCDButtonRight" : {
+          "x" : 168,
+          "y" : 239
+        },
+        "OESegaCDButtonStart" : {
+          "x" : 241,
+          "y" : 240
+        },
+        "OESegaCDButtonUp" : {
+          "x" : 140,
+          "y" : 265
+        },
+        "OESegaCDButtonX" : {
+          "x" : 304,
+          "y" : 243
+        },
+        "OESegaCDButtonY" : {
+          "x" : 340,
+          "y" : 260
+        },
+        "OESegaCDButtonZ" : {
+          "x" : 377,
+          "y" : 272
+        }
+      },
+      "imageName" : "controller_genesis",
+      "maskImageName" : "controller_genesis_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OESegaCDButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESegaCDButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESegaCDButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESegaCDButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OESegaCDButtonStart"
+      },
+      {
+        "label" : "Mode",
+        "name" : "OESegaCDButtonMode"
+      },
+      {
+        "label" : "A",
+        "name" : "OESegaCDButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OESegaCDButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OESegaCDButtonC"
+      },
+      {
+        "label" : "X",
+        "name" : "OESegaCDButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OESegaCDButtonY"
+      },
+      {
+        "label" : "Z",
+        "name" : "OESegaCDButtonZ"
+      }
+    ],
+    "iconName" : "segacd_library",
+    "id" : "openemu.system.scd",
+    "kind" : "console",
+    "name" : "Sega Mega-CD",
+    "playerCount" : 8,
+    "regionalNames" : {
+      "na" : "Sega CD"
+    },
+    "shortName" : "Sega Mega-CD",
+    "supportedExtensions" : [
+      "cue"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESaturnAnalogL" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnAnalogR" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnButtonA" : {
+          "x" : 320,
+          "y" : 193
+        },
+        "OESaturnButtonAnalogMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnButtonB" : {
+          "x" : 360,
+          "y" : 219
+        },
+        "OESaturnButtonC" : {
+          "x" : 405,
+          "y" : 236
+        },
+        "OESaturnButtonDown" : {
+          "x" : 140,
+          "y" : 210
+        },
+        "OESaturnButtonL" : {
+          "x" : 130,
+          "y" : 340
+        },
+        "OESaturnButtonLeft" : {
+          "x" : 111,
+          "y" : 234
+        },
+        "OESaturnButtonR" : {
+          "x" : 370,
+          "y" : 340
+        },
+        "OESaturnButtonRight" : {
+          "x" : 168,
+          "y" : 234
+        },
+        "OESaturnButtonStart" : {
+          "x" : 250,
+          "y" : 200
+        },
+        "OESaturnButtonUp" : {
+          "x" : 140,
+          "y" : 260
+        },
+        "OESaturnButtonX" : {
+          "x" : 306,
+          "y" : 240
+        },
+        "OESaturnButtonY" : {
+          "x" : 340,
+          "y" : 263
+        },
+        "OESaturnButtonZ" : {
+          "x" : 377,
+          "y" : 277
+        },
+        "OESaturnLeftAnalogDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnLeftAnalogLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnLeftAnalogRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESaturnLeftAnalogUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_saturn",
+      "maskImageName" : "controller_saturn_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "saturn_library",
+    "id" : "openemu.system.saturn",
+    "kind" : "console",
+    "name" : "Sega Saturn",
+    "playerCount" : 12,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Sega Saturn",
+    "supportedExtensions" : [
+      "ccd",
+      "cue",
+      "m3u"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESG1000Button1" : {
+          "x" : 180,
+          "y" : 380
+        },
+        "OESG1000Button2" : {
+          "x" : 320,
+          "y" : 380
+        },
+        "OESG1000ButtonDown" : {
+          "x" : 248,
+          "y" : 240
+        },
+        "OESG1000ButtonLeft" : {
+          "x" : 220,
+          "y" : 262
+        },
+        "OESG1000ButtonPause" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OESG1000ButtonRight" : {
+          "x" : 278,
+          "y" : 262
+        },
+        "OESG1000ButtonUp" : {
+          "x" : 248,
+          "y" : 290
+        }
+      },
+      "imageName" : "controller_sg1000",
+      "maskImageName" : "controller_sg1000_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OESG1000ButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESG1000ButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESG1000ButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESG1000ButtonRight"
+      },
+      {
+        "label" : "Button 1",
+        "name" : "OESG1000Button1"
+      },
+      {
+        "label" : "Button 2",
+        "name" : "OESG1000Button2"
+      },
+      {
+        "label" : "Console Pause",
+        "name" : "OESG1000ButtonPause"
+      }
+    ],
+    "iconName" : "sg1000_library",
+    "id" : "openemu.system.sg1000",
+    "kind" : "console",
+    "name" : "SG-1000",
+    "playerCount" : 2,
+    "regionalNames" : {
+
+    },
+    "shortName" : "SG-1000",
+    "supportedExtensions" : [
+      "sg"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPSXButtonAnalogMode" : {
+          "x" : 250,
+          "y" : 215
+        },
+        "OEPSXButtonCircle" : {
+          "x" : 414,
+          "y" : 254
+        },
+        "OEPSXButtonCross" : {
+          "x" : 380,
+          "y" : 222
+        },
+        "OEPSXButtonDown" : {
+          "x" : 119,
+          "y" : 233
+        },
+        "OEPSXButtonL1" : {
+          "x" : 122,
+          "y" : 345
+        },
+        "OEPSXButtonL2" : {
+          "x" : 122,
+          "y" : 329
+        },
+        "OEPSXButtonL3" : {
+          "x" : 185,
+          "y" : 192
+        },
+        "OEPSXButtonLeft" : {
+          "x" : 96,
+          "y" : 254
+        },
+        "OEPSXButtonR1" : {
+          "x" : 377,
+          "y" : 345
+        },
+        "OEPSXButtonR2" : {
+          "x" : 377,
+          "y" : 329
+        },
+        "OEPSXButtonR3" : {
+          "x" : 315,
+          "y" : 192
+        },
+        "OEPSXButtonRight" : {
+          "x" : 142,
+          "y" : 254
+        },
+        "OEPSXButtonSelect" : {
+          "x" : 210,
+          "y" : 253
+        },
+        "OEPSXButtonSquare" : {
+          "x" : 346,
+          "y" : 254
+        },
+        "OEPSXButtonStart" : {
+          "x" : 288,
+          "y" : 253
+        },
+        "OEPSXButtonTriangle" : {
+          "x" : 380,
+          "y" : 286
+        },
+        "OEPSXButtonUp" : {
+          "x" : 119,
+          "y" : 275
+        },
+        "OEPSXLeftAnalogDown" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogLeft" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogRight" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogUp" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXRightAnalogDown" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogLeft" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogRight" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogUp" : {
+          "x" : 315,
+          "y" : 188
+        }
+      },
+      "imageName" : "controller_psx",
+      "maskImageName" : "controller_psx_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "psx_library",
+    "id" : "openemu.system.psx",
+    "kind" : "console",
+    "name" : "Sony PlayStation",
+    "playerCount" : 8,
+    "regionalNames" : {
+
+    },
+    "shortName" : "PlayStation",
+    "supportedExtensions" : [
+      "ccd",
+      "cue",
+      "m3u",
+      "pbp"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPSXButtonAnalogMode" : {
+          "x" : 250,
+          "y" : 215
+        },
+        "OEPSXButtonCircle" : {
+          "x" : 414,
+          "y" : 254
+        },
+        "OEPSXButtonCross" : {
+          "x" : 380,
+          "y" : 222
+        },
+        "OEPSXButtonDown" : {
+          "x" : 119,
+          "y" : 233
+        },
+        "OEPSXButtonL1" : {
+          "x" : 122,
+          "y" : 345
+        },
+        "OEPSXButtonL2" : {
+          "x" : 122,
+          "y" : 329
+        },
+        "OEPSXButtonL3" : {
+          "x" : 185,
+          "y" : 192
+        },
+        "OEPSXButtonLeft" : {
+          "x" : 96,
+          "y" : 254
+        },
+        "OEPSXButtonR1" : {
+          "x" : 377,
+          "y" : 345
+        },
+        "OEPSXButtonR2" : {
+          "x" : 377,
+          "y" : 329
+        },
+        "OEPSXButtonR3" : {
+          "x" : 315,
+          "y" : 192
+        },
+        "OEPSXButtonRight" : {
+          "x" : 142,
+          "y" : 254
+        },
+        "OEPSXButtonSelect" : {
+          "x" : 210,
+          "y" : 253
+        },
+        "OEPSXButtonSquare" : {
+          "x" : 346,
+          "y" : 254
+        },
+        "OEPSXButtonStart" : {
+          "x" : 288,
+          "y" : 253
+        },
+        "OEPSXButtonTriangle" : {
+          "x" : 380,
+          "y" : 286
+        },
+        "OEPSXButtonUp" : {
+          "x" : 119,
+          "y" : 275
+        },
+        "OEPSXLeftAnalogDown" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogLeft" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogRight" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXLeftAnalogUp" : {
+          "x" : 184,
+          "y" : 188
+        },
+        "OEPSXRightAnalogDown" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogLeft" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogRight" : {
+          "x" : 315,
+          "y" : 188
+        },
+        "OEPSXRightAnalogUp" : {
+          "x" : 315,
+          "y" : 188
+        }
+      },
+      "imageName" : "controller_ps2",
+      "maskImageName" : "controller_ps2_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "ps2_library",
+    "id" : "openemu.system.ps2",
+    "kind" : "console",
+    "name" : "Sony PlayStation 2",
+    "playerCount" : 8,
+    "regionalNames" : {
+
+    },
+    "shortName" : "PlayStation 2",
+    "supportedExtensions" : [
+      "ccd",
+      "cue",
+      "iso"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPSPAnalogDown" : {
+          "x" : 70,
+          "y" : 167
+        },
+        "OEPSPAnalogLeft" : {
+          "x" : 65,
+          "y" : 171
+        },
+        "OEPSPAnalogRight" : {
+          "x" : 75,
+          "y" : 171
+        },
+        "OEPSPAnalogUp" : {
+          "x" : 70,
+          "y" : 176
+        },
+        "OEPSPButtonCircle" : {
+          "x" : 465,
+          "y" : 235
+        },
+        "OEPSPButtonCross" : {
+          "x" : 437,
+          "y" : 206
+        },
+        "OEPSPButtonDown" : {
+          "x" : 66,
+          "y" : 213
+        },
+        "OEPSPButtonL1" : {
+          "x" : 68,
+          "y" : 314
+        },
+        "OEPSPButtonLeft" : {
+          "x" : 43,
+          "y" : 236
+        },
+        "OEPSPButtonR1" : {
+          "x" : 437,
+          "y" : 314
+        },
+        "OEPSPButtonRight" : {
+          "x" : 89,
+          "y" : 236
+        },
+        "OEPSPButtonSelect" : {
+          "x" : 353,
+          "y" : 140
+        },
+        "OEPSPButtonSquare" : {
+          "x" : 409,
+          "y" : 235
+        },
+        "OEPSPButtonStart" : {
+          "x" : 382,
+          "y" : 140
+        },
+        "OEPSPButtonTriangle" : {
+          "x" : 437,
+          "y" : 262
+        },
+        "OEPSPButtonUp" : {
+          "x" : 66,
+          "y" : 259
+        }
+      },
+      "imageName" : "controller_psp",
+      "maskImageName" : "controller_psp_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "psp_library",
+    "id" : "openemu.system.psp",
+    "kind" : "handheld",
+    "name" : "Sony PSP",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "PSP",
+    "supportedExtensions" : [
+      "cso",
+      "iso"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESNESButtonA" : {
+          "x" : 414,
+          "y" : 218
+        },
+        "OESNESButtonB" : {
+          "x" : 371,
+          "y" : 183
+        },
+        "OESNESButtonDown" : {
+          "x" : 127,
+          "y" : 198
+        },
+        "OESNESButtonLeft" : {
+          "x" : 105,
+          "y" : 220
+        },
+        "OESNESButtonRight" : {
+          "x" : 150,
+          "y" : 220
+        },
+        "OESNESButtonSelect" : {
+          "x" : 210,
+          "y" : 205
+        },
+        "OESNESButtonStart" : {
+          "x" : 257,
+          "y" : 205
+        },
+        "OESNESButtonTriggerLeft" : {
+          "x" : 124,
+          "y" : 308
+        },
+        "OESNESButtonTriggerRight" : {
+          "x" : 381,
+          "y" : 308
+        },
+        "OESNESButtonUp" : {
+          "x" : 127,
+          "y" : 242
+        },
+        "OESNESButtonX" : {
+          "x" : 374,
+          "y" : 252
+        },
+        "OESNESButtonY" : {
+          "x" : 331,
+          "y" : 218
+        }
+      },
+      "imageName" : "controller_snes_eu",
+      "maskImageName" : "controller_snes_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OESNESButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESNESButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESNESButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESNESButtonRight"
+      },
+      {
+        "label" : "Select",
+        "name" : "OESNESButtonSelect"
+      },
+      {
+        "label" : "Start",
+        "name" : "OESNESButtonStart"
+      },
+      {
+        "label" : "A",
+        "name" : "OESNESButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OESNESButtonB"
+      },
+      {
+        "label" : "X",
+        "name" : "OESNESButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OESNESButtonY"
+      },
+      {
+        "label" : "L",
+        "name" : "OESNESButtonTriggerLeft"
+      },
+      {
+        "label" : "R",
+        "name" : "OESNESButtonTriggerRight"
+      }
+    ],
+    "iconName" : "snes_usa_library",
+    "id" : "openemu.system.snes",
+    "kind" : "console",
+    "name" : "Super Nintendo (SNES)",
+    "playerCount" : 8,
+    "regionalNames" : {
+      "jp" : "Super Famicom"
+    },
+    "shortName" : "SNES",
+    "supportedExtensions" : [
+      "bs",
+      "fig",
+      "sfc",
+      "smc",
+      "snes",
+      "st"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OESVButtonA" : {
+          "x" : 340,
+          "y" : 166
+        },
+        "OESVButtonB" : {
+          "x" : 300,
+          "y" : 149
+        },
+        "OESVButtonDown" : {
+          "x" : 178,
+          "y" : 134
+        },
+        "OESVButtonLeft" : {
+          "x" : 156,
+          "y" : 153
+        },
+        "OESVButtonRight" : {
+          "x" : 197,
+          "y" : 154
+        },
+        "OESVButtonSelect" : {
+          "x" : 217,
+          "y" : 94
+        },
+        "OESVButtonStart" : {
+          "x" : 258,
+          "y" : 94
+        },
+        "OESVButtonUp" : {
+          "x" : 178,
+          "y" : 172
+        }
+      },
+      "imageName" : "controller_sv",
+      "maskImageName" : "controller_sv_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OESVButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESVButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESVButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESVButtonRight"
+      },
+      {
+        "label" : "Start",
+        "name" : "OESVButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OESVButtonSelect"
+      },
+      {
+        "label" : "A",
+        "name" : "OESVButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OESVButtonB"
+      }
+    ],
+    "iconName" : "supervision_library",
+    "id" : "openemu.system.sv",
+    "kind" : "handheld",
+    "name" : "Supervision",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Supervision",
+    "supportedExtensions" : [
+      "sv"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPCEButton1" : {
+          "x" : 407,
+          "y" : 190
+        },
+        "OEPCEButton2" : {
+          "x" : 357,
+          "y" : 190
+        },
+        "OEPCEButton3" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCEButton4" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCEButton5" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCEButton6" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCEButtonDown" : {
+          "x" : 102,
+          "y" : 190
+        },
+        "OEPCEButtonLeft" : {
+          "x" : 80,
+          "y" : 210
+        },
+        "OEPCEButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCEButtonRight" : {
+          "x" : 130,
+          "y" : 210
+        },
+        "OEPCEButtonRun" : {
+          "x" : 275,
+          "y" : 190
+        },
+        "OEPCEButtonSelect" : {
+          "x" : 225,
+          "y" : 190
+        },
+        "OEPCEButtonUp" : {
+          "x" : 102,
+          "y" : 230
+        }
+      },
+      "imageName" : "controller_tg16",
+      "maskImageName" : "controller_tg16_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEPCEButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPCEButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPCEButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPCEButtonRight"
+      },
+      {
+        "label" : "Run",
+        "name" : "OEPCEButtonRun"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEPCEButtonSelect"
+      },
+      {
+        "label" : "1",
+        "name" : "OEPCEButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEPCEButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEPCEButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEPCEButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEPCEButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEPCEButton6"
+      },
+      {
+        "label" : "2/6 Mode",
+        "name" : "OEPCEButtonMode"
+      }
+    ],
+    "iconName" : "tg16_library",
+    "id" : "openemu.system.pce",
+    "kind" : "console",
+    "name" : "TurboGrafx-16",
+    "playerCount" : 5,
+    "regionalNames" : {
+      "jp" : "PC Engine"
+    },
+    "shortName" : "TurboGrafx-16",
+    "supportedExtensions" : [
+      "pce"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEPCECDButton1" : {
+          "x" : 407,
+          "y" : 190
+        },
+        "OEPCECDButton2" : {
+          "x" : 357,
+          "y" : 190
+        },
+        "OEPCECDButton3" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCECDButton4" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCECDButton5" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCECDButton6" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCECDButtonDown" : {
+          "x" : 102,
+          "y" : 190
+        },
+        "OEPCECDButtonLeft" : {
+          "x" : 80,
+          "y" : 210
+        },
+        "OEPCECDButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEPCECDButtonRight" : {
+          "x" : 130,
+          "y" : 210
+        },
+        "OEPCECDButtonRun" : {
+          "x" : 275,
+          "y" : 190
+        },
+        "OEPCECDButtonSelect" : {
+          "x" : 225,
+          "y" : 190
+        },
+        "OEPCECDButtonUp" : {
+          "x" : 102,
+          "y" : 230
+        }
+      },
+      "imageName" : "controller_tg16cd",
+      "maskImageName" : "controller_tg16cd_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEPCECDButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPCECDButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPCECDButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPCECDButtonRight"
+      },
+      {
+        "label" : "Run",
+        "name" : "OEPCECDButtonRun"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEPCECDButtonSelect"
+      },
+      {
+        "label" : "1",
+        "name" : "OEPCECDButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEPCECDButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEPCECDButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEPCECDButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEPCECDButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEPCECDButton6"
+      },
+      {
+        "label" : "2/6 Mode",
+        "name" : "OEPCECDButtonMode"
+      }
+    ],
+    "iconName" : "pcenginecd_library",
+    "id" : "openemu.system.pcecd",
+    "kind" : "console",
+    "name" : "TurboGrafx-CD",
+    "playerCount" : 5,
+    "regionalNames" : {
+      "jp" : "PC Engine CD"
+    },
+    "shortName" : "TurboGrafx-CD",
+    "supportedExtensions" : [
+      "ccd",
+      "cue"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEVectrexAnalogDown" : {
+          "x" : 127,
+          "y" : 210
+        },
+        "OEVectrexAnalogLeft" : {
+          "x" : 116,
+          "y" : 225
+        },
+        "OEVectrexAnalogRight" : {
+          "x" : 140,
+          "y" : 225
+        },
+        "OEVectrexAnalogUp" : {
+          "x" : 127,
+          "y" : 238
+        },
+        "OEVectrexButton1" : {
+          "x" : 236,
+          "y" : 224
+        },
+        "OEVectrexButton2" : {
+          "x" : 299,
+          "y" : 224
+        },
+        "OEVectrexButton3" : {
+          "x" : 362,
+          "y" : 224
+        },
+        "OEVectrexButton4" : {
+          "x" : 425,
+          "y" : 224
+        }
+      },
+      "imageName" : "controller_vectrex_eu",
+      "maskImageName" : "controller_vectrex_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "vectrex_library",
+    "id" : "openemu.system.vectrex",
+    "kind" : "console",
+    "name" : "Vectrex",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Vectrex",
+    "supportedExtensions" : [
+      "bin",
+      "gam",
+      "vec"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEVBButtonA" : {
+          "x" : 333,
+          "y" : 317
+        },
+        "OEVBButtonB" : {
+          "x" : 301,
+          "y" : 303
+        },
+        "OEVBButtonL" : {
+          "x" : 115,
+          "y" : 391
+        },
+        "OEVBButtonLeftDown" : {
+          "x" : 115,
+          "y" : 320
+        },
+        "OEVBButtonLeftLeft" : {
+          "x" : 94,
+          "y" : 341
+        },
+        "OEVBButtonLeftRight" : {
+          "x" : 136,
+          "y" : 341
+        },
+        "OEVBButtonLeftUp" : {
+          "x" : 115,
+          "y" : 362
+        },
+        "OEVBButtonR" : {
+          "x" : 385,
+          "y" : 391
+        },
+        "OEVBButtonRightDown" : {
+          "x" : 385,
+          "y" : 320
+        },
+        "OEVBButtonRightLeft" : {
+          "x" : 364,
+          "y" : 341
+        },
+        "OEVBButtonRightRight" : {
+          "x" : 406,
+          "y" : 341
+        },
+        "OEVBButtonRightUp" : {
+          "x" : 385,
+          "y" : 362
+        },
+        "OEVBButtonSelect" : {
+          "x" : 166,
+          "y" : 317
+        },
+        "OEVBButtonStart" : {
+          "x" : 198,
+          "y" : 303
+        }
+      },
+      "imageName" : "controller_vb",
+      "maskImageName" : "controller_vb_mask"
+    },
+    "controls" : [
+
+    ],
+    "iconName" : "vb_library",
+    "id" : "openemu.system.vb",
+    "kind" : "console",
+    "name" : "Virtual Boy",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "Virtual Boy",
+    "supportedExtensions" : [
+      "vb"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEVMUButtonA" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonB" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonDown" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonLeft" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonMode" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonRight" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonSleep" : {
+          "x" : 0,
+          "y" : 0
+        },
+        "OEVMUButtonUp" : {
+          "x" : 0,
+          "y" : 0
+        }
+      },
+      "imageName" : "controller_vmu",
+      "maskImageName" : "controller_vmu_mask"
+    },
+    "controls" : [
+      {
+        "label" : "Up",
+        "name" : "OEVMUButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEVMUButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEVMUButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEVMUButtonRight"
+      },
+      {
+        "label" : "Sleep",
+        "name" : "OEVMUButtonSleep"
+      },
+      {
+        "label" : "Mode",
+        "name" : "OEVMUButtonMode"
+      },
+      {
+        "label" : "A",
+        "name" : "OEVMUButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEVMUButtonB"
+      }
+    ],
+    "iconName" : "vmu_library",
+    "id" : "openemu.system.vmu",
+    "kind" : "handheld",
+    "name" : "VMU",
+    "playerCount" : 1,
+    "regionalNames" : {
+      "jp" : "VMS"
+    },
+    "shortName" : "VMU",
+    "supportedExtensions" : [
+      "vms"
+    ]
+  },
+  {
+    "controller" : {
+      "controlPositions" : {
+        "OEWSButtonA" : {
+          "x" : 458,
+          "y" : 170
+        },
+        "OEWSButtonB" : {
+          "x" : 433,
+          "y" : 144
+        },
+        "OEWSButtonSound" : {
+          "x" : 177,
+          "y" : 119
+        },
+        "OEWSButtonStart" : {
+          "x" : 218,
+          "y" : 119
+        },
+        "OEWSButtonX1" : {
+          "x" : 72,
+          "y" : 192
+        },
+        "OEWSButtonX2" : {
+          "x" : 98,
+          "y" : 168
+        },
+        "OEWSButtonX3" : {
+          "x" : 72,
+          "y" : 144
+        },
+        "OEWSButtonX4" : {
+          "x" : 48,
+          "y" : 168
+        },
+        "OEWSButtonY1" : {
+          "x" : 72,
+          "y" : 320
+        },
+        "OEWSButtonY2" : {
+          "x" : 98,
+          "y" : 295
+        },
+        "OEWSButtonY3" : {
+          "x" : 72,
+          "y" : 270
+        },
+        "OEWSButtonY4" : {
+          "x" : 48,
+          "y" : 295
+        }
+      },
+      "imageName" : "controller_ws",
+      "maskImageName" : "controller_ws_mask"
+    },
+    "controls" : [
+      {
+        "label" : "X1 Up",
+        "name" : "OEWSButtonX1"
+      },
+      {
+        "label" : "X3 Down",
+        "name" : "OEWSButtonX3"
+      },
+      {
+        "label" : "X4 Left",
+        "name" : "OEWSButtonX4"
+      },
+      {
+        "label" : "X2 Right",
+        "name" : "OEWSButtonX2"
+      },
+      {
+        "label" : "Y1 Up",
+        "name" : "OEWSButtonY1"
+      },
+      {
+        "label" : "Y3 Down",
+        "name" : "OEWSButtonY3"
+      },
+      {
+        "label" : "Y4 Left",
+        "name" : "OEWSButtonY4"
+      },
+      {
+        "label" : "Y2 Right",
+        "name" : "OEWSButtonY2"
+      },
+      {
+        "label" : "A",
+        "name" : "OEWSButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEWSButtonB"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEWSButtonStart"
+      },
+      {
+        "label" : "Sound",
+        "name" : "OEWSButtonSound"
+      }
+    ],
+    "iconName" : "wonderswan_library",
+    "id" : "openemu.system.ws",
+    "kind" : "handheld",
+    "name" : "WonderSwan",
+    "playerCount" : 1,
+    "regionalNames" : {
+
+    },
+    "shortName" : "WonderSwan",
+    "supportedExtensions" : [
+      "ws",
+      "wsc"
+    ]
+  }
+]

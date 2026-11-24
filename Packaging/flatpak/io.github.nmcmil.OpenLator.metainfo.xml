@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 OpenLator authors -->
+<component type="desktop-application">
+  <id>io.github.nmcmil.OpenLator</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <!-- The app, LumaUI, Figtree, Lucide, the controller database, the vendored
+       crates and the cores this package carries. The non-commercial cores are
+       a separate extension with their own license. -->
+  <project_license>BSD-3-Clause AND Apache-2.0 AND MIT AND ISC AND Zlib AND Unicode-3.0 AND OFL-1.1 AND MPL-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-3.0-only</project_license>
+  <name>OpenLator</name>
+  <summary>Organize and play your game library</summary>
+  <developer id="io.github.nmcmil">
+    <name>The OpenLator authors</name>
+  </developer>
+  <description>
+    <p>
+      OpenLator is an artwork-first game library and emulator front end. It
+      organizes the games you own by console, finds their cover art, maps
+      controllers and plays them with built-in emulator cores.
+    </p>
+    <ul>
+      <li>Grid, list and Cover Flow library views with cover art</li>
+      <li>Save states, battery saves and screenshots per game</li>
+      <li>Keyboard, touch and game controller input with per-device mapping</li>
+      <li>Built-in cores for Nintendo, Sega, Sony, NEC, Atari, SNK, Bandai and other consoles</li>
+    </ul>
+    <p>
+      OpenLator is a fork and spiritual successor of OpenEmu. All original
+      work from the OpenEmu project, including code, illustrations, designs
+      and artwork, belongs to its original developers, artists and designers.
+      OpenLator is not affiliated with or endorsed by the OpenEmu project.
+    </p>
+    <p>
+      No games, BIOS files or other copyrighted content are included. Snes9x,
+      Genesis Plus GX and PicoDrive, whose licenses do not allow commercial use,
+      come as a separate add-on that installs with the app.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.nmcmil.OpenLator.desktop</launchable>
+  <icon type="stock">io.github.nmcmil.OpenLator</icon>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The game library</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/nmcmil/OpenLator/main/docs/screenshots/library.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>One console's games</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/nmcmil/OpenLator/main/docs/screenshots/system.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A test pattern running in the player</caption>
+      <image type="source" width="1334" height="800">https://raw.githubusercontent.com/nmcmil/OpenLator/main/docs/screenshots/player.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/nmcmil/OpenLator</url>
+  <url type="bugtracker">https://github.com/nmcmil/OpenLator/issues</url>
+  <url type="vcs-browser">https://github.com/nmcmil/OpenLator</url>
+  <categories>
+    <category>Game</category>
+    <category>Emulator</category>
+  </categories>
+  <keywords>
+    <keyword>emulator</keyword>
+    <keyword>games</keyword>
+    <keyword>library</keyword>
+    <keyword>openemu</keyword>
+  </keywords>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+    <control>touch</control>
+  </supports>
+  <branding>
+    <color type="primary" scheme_preference="light">#d9e4f5</color>
+    <color type="primary" scheme_preference="dark">#1d2633</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-11-23">
+      <description>
+        <p>First public release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

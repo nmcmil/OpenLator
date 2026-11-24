@@ -1,0 +1,12 @@
+{
+  "id": "org.openemu.mGBA",
+  "displayName": "mGBA",
+  "version": "@OE_MGBA_CONFIGURED_VERSION@",
+  "abiVersion": 1,
+  "library": "@OE_MGBA_CONFIGURED_LIBRARY@",
+  "supportedSystemIDs": [
+    "openemu.system.gba"
+  ],
+  "license": "BSD-2-Clause AND MPL-2.0",
+  "projectURL": "https://github.com/OpenEmu/mGBA-Core"
+}

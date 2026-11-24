@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=OpenLator
+Comment=Organize and play games from a native Linux library
+Exec=openlator %U
+Icon=io.github.nmcmil.OpenLator
+Terminal=false
+Type=Application
+Categories=Game;Emulator;
+Keywords=emulator;games;rom;library;openemu;
+StartupNotify=true

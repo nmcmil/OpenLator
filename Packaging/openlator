@@ -1,0 +1,5 @@
+#!/bin/sh
+# Copyright (c) 2026 OpenLator authors
+# SPDX-License-Identifier: BSD-3-Clause
+
+exec /usr/libexec/openlator/openlator "$@"
