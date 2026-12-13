@@ -55,6 +55,14 @@ action-bar glyphs use the public shared Lucide icon names, including
 `power` for quitting a game. No platform
 icon fallback is used in these bars.
 
+The Cover Flow view glyph, `icons/openemu-cover-flow-symbolic.svg`, is Lucide
+0.468.0 `columns-3.svg` (original geometry at `icons/upstream/columns-3.svg`) with the
+same symbolic classes and 1.6 px stroke; the touch controls' left arrow,
+`icons/openemu-arrow-left-symbolic.svg`, is Lucide `arrow-left.svg` the same way
+(original at `icons/upstream/arrow-left.svg`). They are bundled because not every
+platform kit ships `columns-3` or `arrow-left` (luma.130 has no `arrow-left`); `Scripts/check-icons.py` keeps every glyph the app names
+resolvable in its own bundle or in the oldest supported kit.
+
 The player's play and pause glyphs are filled, as Luma's shared media transport fills
 them: `icons/openemu-play-filled-symbolic.svg` and `icons/openemu-pause-filled-symbolic.svg`
 keep Lucide 0.468.0 `play.svg` and `pause.svg` geometry (originals in `icons/upstream/`,

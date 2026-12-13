@@ -1,0 +1,280 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "atari",
+ "name": "Atari 2600",
+ "systems": [
+  "atari2600"
+ ],
+ "wordmark": "1977",
+ "print": "#c9a46a",
+ "homeIndicator": "light",
+ "screen": {
+  "width": 160,
+  "height": 192,
+  "portraitScale": 2,
+  "landscapeScale": 1.75,
+  "dual": false,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#1b1b1c",
+   "finish": "matte"
+  },
+  "ribs": {
+   "color": "#242426",
+   "finish": "matte"
+  },
+  "groove": {
+   "color": "#0e0e0f",
+   "finish": "matte"
+  },
+  "bezel": {
+   "color": "#0c0c0d",
+   "finish": "bezel"
+  },
+  "stick": {
+   "color": "#151516",
+   "finish": "rubber"
+  },
+  "red": {
+   "color": "#c8262a",
+   "finish": "satin"
+  },
+  "switch": {
+   "color": "#2a2a2c",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#2a2a2c",
+   "finish": "rubber"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 23,
+     "y": 62,
+     "w": 344,
+     "h": 408,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 12,
+      "y": 12
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "brand",
+    "menu",
+    "stick",
+    "a",
+    "select",
+    "start"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": -10,
+     "y": 488,
+     "w": 410,
+     "h": 372,
+     "rad": 0,
+     "z": 0,
+     "edge": 0.1,
+     "mat": "ribs",
+     "stripes": {
+      "y": 498,
+      "n": 28,
+      "hh": 4,
+      "gap": 8,
+      "mat": "groove",
+      "depth": 0.6
+     }
+    },
+    "brand": {
+     "type": "brand",
+     "x": 28,
+     "y": 510,
+     "align": "left",
+     "small": 1
+    },
+    "menu": {
+     "type": "key",
+     "x": 349,
+     "y": 510,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "stick": {
+     "type": "stick",
+     "x": 93,
+     "y": 621.56,
+     "s": 58,
+     "R": 58,
+     "mat": "stick",
+     "convex": 1
+    },
+    "a": {
+     "type": "btn",
+     "x": 314,
+     "y": 621.56,
+     "s": 72,
+     "mat": "red",
+     "dome": 2.6
+    },
+    "select": {
+     "type": "key",
+     "x": 155,
+     "y": 771.56,
+     "w": 34,
+     "h": 14,
+     "rad": 3,
+     "mat": "switch",
+     "label": "SELECT"
+    },
+    "start": {
+     "type": "key",
+     "x": 235,
+     "y": 771.56,
+     "w": 34,
+     "h": 14,
+     "rad": 3,
+     "mat": "switch",
+     "label": "RESET"
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 272,
+     "y": 16,
+     "w": 300,
+     "h": 356,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 10,
+      "y": 10
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "menu",
+    "brand",
+    "stick",
+    "a",
+    "select",
+    "start"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": -10,
+     "y": -10,
+     "w": 864,
+     "h": 420,
+     "rad": 0,
+     "z": 0,
+     "edge": 0.1,
+     "mat": "ribs",
+     "stripes": {
+      "y": 4,
+      "n": 32,
+      "hh": 4,
+      "gap": 8,
+      "mat": "groove",
+      "depth": 0.6
+     }
+    },
+    "menu": {
+     "type": "key",
+     "x": 179.5,
+     "y": 44,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "brand": {
+     "type": "brand",
+     "x": 678.5,
+     "y": 44,
+     "align": "center",
+     "small": 1
+    },
+    "stick": {
+     "type": "stick",
+     "x": 165.5,
+     "y": 200,
+     "s": 56,
+     "R": 56,
+     "mat": "stick",
+     "convex": 1
+    },
+    "a": {
+     "type": "btn",
+     "x": 678.5,
+     "y": 200,
+     "s": 70,
+     "mat": "red",
+     "dome": 2.6
+    },
+    "select": {
+     "type": "key",
+     "x": 165.5,
+     "y": 340,
+     "w": 34,
+     "h": 14,
+     "rad": 3,
+     "mat": "switch",
+     "label": "SELECT",
+     "labelAt": "above"
+    },
+    "start": {
+     "type": "key",
+     "x": 678.5,
+     "y": 340,
+     "w": 34,
+     "h": 14,
+     "rad": 3,
+     "mat": "switch",
+     "label": "RESET",
+     "labelAt": "above"
+    }
+   }
+  }
+ }
+}

@@ -29,3 +29,6 @@ test -s "$profile/port"
 export OE_HTTP_FIXTURE_URL="https://127.0.0.1:$(cat "$profile/port")"
 export OE_HTTP_FIXTURE_CA="$material/ca.pem"
 timeout 60s cargo test --offline --locked --features native-ui http::tests::https_fixture -- --ignored --exact
+# Box art: the thumbnail server empty or down, its GitHub mirror, retries.
+timeout 120s cargo test --offline --locked --features native-ui \
+    metadata::artwork::tests::thumbnail_mirror_fixture -- --ignored --exact

@@ -230,5 +230,13 @@
     "fileSize" : 1048576,
     "md5" : "FED4D8242CFBED61343D53D48432ACED",
     "systemID" : "openemu.system.snes"
+  },
+  {
+    "coreIdentifier" : "VectrexGameCore",
+    "description" : "Vectrex system ROM",
+    "fileName" : "vectrex.bin",
+    "fileSize" : 8192,
+    "md5" : "AB082FA8C8E632DD68589A8C7741388F",
+    "systemID" : "openemu.system.vectrex"
   }
 ]

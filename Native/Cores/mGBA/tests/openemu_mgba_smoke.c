@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 OpenLator contributors */
 /* SPDX-License-Identifier: BSD-2-Clause */
 
+#define _POSIX_C_SOURCE 200809L
 #include "openlator_core.h"
 
 #include <dlfcn.h>
@@ -8,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 typedef struct SmokeState {
     unsigned video_frames;
@@ -282,6 +284,40 @@ int main(int argc, char **argv) {
     }
     free(serialized);
 
+    /* Quiet by default: ten seconds of play write at most a few log lines (mGBA's
+     * debug traces once flooded the journal and stalled the player). */
+    {
+        char path[] = "/tmp/openemu-mgba-log-XXXXXX";
+        const int capture = mkstemp(path);
+        if (capture < 0) return fail("log capture", "mkstemp", api, core, module);
+        fflush(stdout);
+        fflush(stderr);
+        const int saved_out = dup(1), saved_err = dup(2);
+        dup2(capture, 1);
+        dup2(capture, 2);
+        const char *verbose = getenv("OPENLATOR_CORE_LOG");
+        unsigned lines = 0;
+        int run_failed = 0;
+        for (unsigned frame = 0; frame < 600 && !run_failed; frame++)
+            run_failed = api->execute_frame(core, error, sizeof(error)) != OE_CORE_OK;
+        fflush(stdout);
+        fflush(stderr);
+        dup2(saved_out, 1);
+        dup2(saved_err, 2);
+        close(saved_out);
+        close(saved_err);
+        FILE *log = fopen(path, "r");
+        for (int c; log != NULL && (c = fgetc(log)) != EOF;) lines += c == '\n';
+        if (log != NULL) fclose(log);
+        close(capture);
+        unlink(path);
+        if (run_failed) return fail("execute frame", error, api, core, module);
+        if ((verbose == NULL || strcmp(verbose, "debug") != 0) && lines > 4) {
+            fprintf(stderr, "the core wrote %u log lines in 600 frames\n", lines);
+            return fail("log volume", "more than 4 lines", api, core, module);
+        }
+        printf("log volume: %u lines in 600 frames\n", lines);
+    }
     if (api->reset(core, error, sizeof(error)) != OE_CORE_OK ||
         api->stop(core, error, sizeof(error)) != OE_CORE_OK) {
         return fail("reset/stop", error, api, core, module);

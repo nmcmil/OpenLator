@@ -83,18 +83,13 @@ impl Paths {
         self.data.join("BIOS")
     }
 
-    /// The profiles own cores, then each data directorys, then any folders in
-    /// OPENLATOR_CORE_PATH (packaged add-ons, such as a Flatpak extension). A
-    /// folder that does not exist is skipped by the scan.
     pub fn core_directories(&self) -> Vec<PathBuf> {
-        let extra = std::env::var_os("OPENLATOR_CORE_PATH").unwrap_or_default();
         std::iter::once(self.data.join("Cores"))
             .chain(
                 self.system_data
                     .iter()
                     .map(|p| p.join(PROFILE).join("Cores")),
             )
-            .chain(std::env::split_paths(&extra).filter(|p| p.is_absolute()))
             .collect()
     }
 

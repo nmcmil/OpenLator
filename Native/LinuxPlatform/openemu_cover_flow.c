@@ -39,6 +39,7 @@
 
 struct _OECoverFlow {
     GtkWidget parent_instance;
+    gboolean single_tap;
     GtkSingleSelection *selection;
     OECoverFlowCallbacks callbacks;
     gpointer data;
@@ -708,7 +709,7 @@ static void flow_click_released(GtkGestureClick *gesture, int presses, double x,
         return;
     }
     if ((guint)hit != self->target) flow_go(self, hit);
-    else if (presses >= 2 && self->callbacks.activate) self->callbacks.activate(self->target, self->data);
+    else if ((presses >= 2 || self->single_tap) && self->callbacks.activate) self->callbacks.activate(self->target, self->data);
 }
 static void flow_long_pressed(GtkGestureLongPress *gesture, double x, double y, gpointer data) {
     (void)gesture;
@@ -903,6 +904,7 @@ void oe_cover_flow_set_size(OECoverFlow *self, int grid_budget) {
     self->size_request = grid_budget;
     gtk_widget_queue_allocate(GTK_WIDGET(self));
 }
+void oe_cover_flow_set_single_tap(OECoverFlow *self, gboolean single_tap) {self->single_tap = single_tap;}
 void oe_cover_flow_set_caption(OECoverFlow *self, const char *title, const char *detail) {
     g_return_if_fail(OE_IS_COVER_FLOW(self));
     gtk_label_set_text(GTK_LABEL(self->title), title ? title : "");

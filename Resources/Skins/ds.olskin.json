@@ -1,0 +1,443 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "ds",
+ "name": "Nintendo DS Lite",
+ "systems": [
+  "nds"
+ ],
+ "wordmark": "DUAL",
+ "print": "#8f9095",
+ "homeIndicator": "dark",
+ "screen": {
+  "width": 256,
+  "height": 192,
+  "portraitScale": 1.25,
+  "landscapeScale": 0.85,
+  "dual": true,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#efefed",
+   "finish": "gloss"
+  },
+  "lid": {
+   "color": "#f4f4f2",
+   "finish": "piano"
+  },
+  "hinge": {
+   "color": "#e6e6e3",
+   "finish": "gloss"
+  },
+  "bezel": {
+   "color": "#16171a",
+   "finish": "gloss"
+  },
+  "btn": {
+   "color": "#f0f0ee",
+   "finish": "gloss"
+  },
+  "dpad": {
+   "color": "#e8e8e5",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#e9e9e6",
+   "finish": "satin"
+  },
+  "shoulder": {
+   "color": "#dedeDB",
+   "finish": "satin"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 26,
+     "y": 58,
+     "w": 338,
+     "h": 254,
+     "r": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "lcd": {
+      "x": 9,
+      "y": 7
+     },
+     "screen": 0
+    },
+    {
+     "id": "screen-1",
+     "x": 26,
+     "y": 354,
+     "w": 338,
+     "h": 254,
+     "r": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "lcd": {
+      "x": 9,
+      "y": 7
+     },
+     "screen": 1
+    }
+   ],
+   "order": [
+    "panel-1",
+    "hinge",
+    "l",
+    "r",
+    "brand",
+    "menu",
+    "dpad",
+    "x",
+    "y",
+    "a",
+    "b",
+    "start",
+    "select"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": -20,
+     "y": -40,
+     "w": 430,
+     "h": 366,
+     "rad": 22,
+     "z": 1.2,
+     "edge": 2.2,
+     "mat": "lid"
+    },
+    "hinge": {
+     "type": "hinge",
+     "x": 62,
+     "y": 324,
+     "w": 266,
+     "h": 20,
+     "mat": "hinge",
+     "endMat": "lid",
+     "segs": [
+      0.2,
+      0.8
+     ],
+     "top": 7,
+     "mic": 1
+    },
+    "l": {
+     "type": "key",
+     "x": 34,
+     "y": 334,
+     "w": 46,
+     "h": 20,
+     "rad": 3,
+     "slot": 1,
+     "cyl": 7,
+     "mat": "lid",
+     "onkey": "L",
+     "keyInk": "#a6a7ac",
+     "onkeySm": 1
+    },
+    "r": {
+     "type": "key",
+     "x": 356,
+     "y": 334,
+     "w": 46,
+     "h": 20,
+     "rad": 3,
+     "slot": 1,
+     "cyl": 7,
+     "mat": "lid",
+     "onkey": "R",
+     "keyInk": "#a6a7ac",
+     "onkeySm": 1
+    },
+    "brand": {
+     "type": "brand",
+     "x": 28,
+     "y": 628,
+     "align": "left",
+     "small": 1,
+     "ink": "#a6a7ac"
+    },
+    "menu": {
+     "type": "key",
+     "x": 349,
+     "y": 628,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left",
+     "ink": "#a6a7ac"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 76,
+     "y": 722.56,
+     "s": 96,
+     "mat": "dpad",
+     "arrows": 0.4
+    },
+    "x": {
+     "type": "btn",
+     "x": 306,
+     "y": 684.56,
+     "s": 36,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "X",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 1
+    },
+    "y": {
+     "type": "btn",
+     "x": 268,
+     "y": 722.56,
+     "s": 36,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "Y",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 1
+    },
+    "a": {
+     "type": "btn",
+     "x": 344,
+     "y": 722.56,
+     "s": 36,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "A",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 1
+    },
+    "b": {
+     "type": "btn",
+     "x": 306,
+     "y": 760.56,
+     "s": 36,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "B",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 1
+    },
+    "start": {
+     "type": "key",
+     "x": 209,
+     "y": 708.56,
+     "w": 13,
+     "h": 13,
+     "rad": 6.5,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "left",
+     "ink": "#a6a7ac"
+    },
+    "select": {
+     "type": "key",
+     "x": 209,
+     "y": 736.56,
+     "w": 13,
+     "h": 13,
+     "rad": 6.5,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "left",
+     "ink": "#a6a7ac"
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 308.2,
+     "y": 14,
+     "w": 227.6,
+     "h": 171.2,
+     "r": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "lcd": {
+      "x": 5,
+      "y": 4
+     },
+     "screen": 0
+    },
+    {
+     "id": "screen-1",
+     "x": 308.2,
+     "y": 197.2,
+     "w": 227.6,
+     "h": 171.2,
+     "r": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "lcd": {
+      "x": 5,
+      "y": 4
+     },
+     "screen": 1
+    }
+   ],
+   "order": [
+    "l",
+    "r",
+    "dpad",
+    "x",
+    "y",
+    "a",
+    "b",
+    "brand",
+    "menu",
+    "select",
+    "start"
+   ],
+   "parts": {
+    "l": {
+     "type": "key",
+     "x": 183.6,
+     "y": 30,
+     "w": 110,
+     "h": 20,
+     "rad": 9,
+     "mat": "shoulder",
+     "onkey": "L",
+     "keyInk": "#a6a7ac",
+     "ht": 1.6
+    },
+    "r": {
+     "type": "key",
+     "x": 660.4,
+     "y": 30,
+     "w": 110,
+     "h": 20,
+     "rad": 9,
+     "mat": "shoulder",
+     "onkey": "R",
+     "keyInk": "#a6a7ac",
+     "ht": 1.6
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 183.6,
+     "y": 192,
+     "s": 112,
+     "mat": "dpad",
+     "arrows": 0.4
+    },
+    "x": {
+     "type": "btn",
+     "x": 660.4,
+     "y": 146,
+     "s": 42,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "X",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 0
+    },
+    "y": {
+     "type": "btn",
+     "x": 614.4,
+     "y": 192,
+     "s": 42,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "Y",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 0
+    },
+    "a": {
+     "type": "btn",
+     "x": 706.4,
+     "y": 192,
+     "s": 42,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "A",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 0
+    },
+    "b": {
+     "type": "btn",
+     "x": 660.4,
+     "y": 238,
+     "s": 42,
+     "mat": "btn",
+     "dome": 2.4,
+     "onkey": "B",
+     "keyInk": "#a2a3a8",
+     "onkeySm": 0
+    },
+    "brand": {
+     "type": "brand",
+     "x": 660.4,
+     "y": 352,
+     "align": "center",
+     "small": 1,
+     "ink": "#a6a7ac"
+    },
+    "menu": {
+     "type": "key",
+     "x": 197.6,
+     "y": 352,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left",
+     "ink": "#a6a7ac"
+    },
+    "select": {
+     "type": "key",
+     "x": 630.4,
+     "y": 300,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "below"
+    },
+    "start": {
+     "type": "key",
+     "x": 690.4,
+     "y": 300,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "below"
+    }
+   }
+  }
+ }
+}

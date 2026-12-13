@@ -16,6 +16,10 @@ install -Dm644 "Packaging/flatpak/$id.metainfo.xml" "$prefix/share/metainfo/$id.
 for size in 16 24 32 48 64 128 256 512; do
     install -Dm644 "Packaging/icons/openlator-$size.png" "$prefix/share/icons/hicolor/${size}x$size/apps/$id.png"
 done
+# The TV home's wide tile (X-Luma-TV-Tile): the shell reads a Flatpak's tile
+# from share/luma-tv/<tile>.svg in its deploy. Not under hicolor: flatpak only
+# exports square app icons.
+install -Dm644 "Packaging/icons/$id-tv.svg" "$prefix/share/luma-tv/$id-tv.svg"
 
 # App-owned Lucide glyphs, found through the icon theme.
 for glyph in Native/LinuxPlatform/icons/*.svg; do
@@ -27,6 +31,10 @@ for folder in Systems Controllers; do
     install -d "$prefix/share/openlator/$folder"
     install -m644 "Resources/$folder/"*.png "$prefix/share/openlator/$folder/"
 done
+
+# Touch skins (also compiled in; for people making their own, docs/skin-format.md).
+install -d "$prefix/share/openlator/Skins"
+install -m644 Resources/Skins/*.json "$prefix/share/openlator/Skins/"
 
 # Community layouts for pads SDL does not know (zlib).
 install -Dm644 Packaging/gamecontrollerdb.txt "$prefix/share/openlator/gamecontrollerdb.txt"

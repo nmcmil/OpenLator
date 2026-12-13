@@ -7,9 +7,8 @@
 Writes, next to this script:
 - cargo-sources.json: every crates.io package in Cargo.lock, vendored offline
   (the format flatpak-cargo-generator emits).
-- libretro-cores.json and libretro-cores-noncommercial.json: one module per
-  bundled core in Packaging/libretro-cores.json, built by build-core.py. Cores
-  whose license forbids commercial use go to the NonCommercial extension.
+- libretro-cores.json: one module per bundled core in
+  Packaging/libretro-cores.json, built by build-core.py.
 --check fails when a committed file differs from what would be generated.
 """
 import json
@@ -21,7 +20,6 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent.parent
 VENDOR = "cargo/vendor"
 APP_ID = "io.github.nmcmil.OpenLator"
-NONCOMMERCIAL_PREFIX = "/app/extensions/NonCommercial"
 
 
 def cargo_sources():
@@ -62,14 +60,10 @@ def cargo_sources():
     return sources
 
 
-def noncommercial(core):
-    return "non-commercial" in core["license"].lower()
-
-
 def core_modules():
     catalog = json.loads((root / "Packaging/libretro-cores.json").read_text())
     tools = {tool["name"]: tool for tool in catalog.get("tools", [])}
-    free, restricted = [], []
+    modules = []
     for core in catalog["cores"]:
         if not core.get("bundle", True):
             continue
@@ -80,6 +74,15 @@ def core_modules():
             "commit": core["commit"],
             "dest": "engine",
         }]
+        for item in core.get("vendor", []):
+            sources.append({
+                "type": "git",
+                "url": f"https://github.com/{item['repository']}.git",
+                "commit": item["commit"],
+                "dest": f"engine/vendor/{item['name']}",
+            })
+        for patch in core.get("patches", []):
+            sources.append({"type": "patch", "path": f"patches/{patch}", "dest": "engine"})
         for item in catalog.get("systemFileReplacements", []):
             if item["core"] != name:
                 continue
@@ -89,22 +92,21 @@ def core_modules():
             tool = tools[item["assembler"]]
             sources.append({"type": "archive", "archive-type": "tar-gzip", "url": tool["url"],
                             "sha256": tool["sha256"], "dest": f"tools/{tool['name']}"})
-        prefix = NONCOMMERCIAL_PREFIX if noncommercial(core) else "/app/share/openlator"
         module = {
             "name": f"core-{name}",
             "buildsystem": "simple",
             "build-commands": [
-                f"python3 /app/lib/openlator-build/build-core.py {name} {prefix}/Cores",
+                f"python3 /app/lib/openlator-build/build-core.py engine {name} /app/share/openlator/Cores",
             ],
             "sources": sources,
         }
+        if "arches" in core:
+            module["only-arches"] = core["arches"]
         if name == "mupen64plus_next":
-            # The x86-64 dynarec is assembled with nasm; aarch64 builds use the interpreter.
-            module["only-arches"] = ["x86_64"]
             # libco's assembly breaks under LTO, which some SDKs turn on.
             module["build-options"] = {"cflags": "-fno-lto", "cxxflags": "-fno-lto", "ldflags": "-fno-lto"}
-        (restricted if noncommercial(core) else free).append(module)
-    return free, restricted
+        modules.append(module)
+    return modules
 
 
 def render(value):
@@ -113,14 +115,11 @@ def render(value):
 
 def main():
     check = "--check" in sys.argv[1:]
-    free, restricted = core_modules()
+    modules = core_modules()
     outputs = {
         "cargo-sources.json": cargo_sources(),
         "libretro-cores.json": {"name": "libretro-cores", "buildsystem": "simple",
-                                "build-commands": [], "modules": free},
-        "libretro-cores-noncommercial.json": {"name": "libretro-cores-noncommercial",
-                                              "buildsystem": "simple", "build-commands": [],
-                                              "modules": restricted},
+                                "build-commands": [], "modules": modules},
     }
     stale = []
     for name, value in outputs.items():

@@ -27,6 +27,8 @@ GtkWidget *oe_cover_flow_new(GtkSingleSelection *selection, const OECoverFlowCal
 /* The Cover size slider's value (the grid's square budget); the focus box is
  * twice that, fitted to the stage. */
 void oe_cover_flow_set_size(OECoverFlow *self, int grid_budget);
+/* Touch: one tap on the box facing you opens it (desktop: a double click). */
+void oe_cover_flow_set_single_tap(OECoverFlow *self, gboolean single_tap);
 void oe_cover_flow_set_caption(OECoverFlow *self, const char *title, const char *detail);
 /* Rebinds every visible cover (the games changed in place). */
 void oe_cover_flow_refresh(OECoverFlow *self);

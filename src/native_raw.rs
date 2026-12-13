@@ -19,6 +19,8 @@ pub const OE_LINUX_UI_NAVIGATE_RIGHT: OELinuxUINavigation = 3;
 pub const OE_LINUX_UI_NAVIGATE_ACTIVATE: OELinuxUINavigation = 4;
 pub const OE_LINUX_UI_NAVIGATE_BACK: OELinuxUINavigation = 5;
 pub const OE_LINUX_UI_NAVIGATE_MENU: OELinuxUINavigation = 6;
+pub const OE_LINUX_UI_NAVIGATE_PREVIOUS: OELinuxUINavigation = 7;
+pub const OE_LINUX_UI_NAVIGATE_NEXT: OELinuxUINavigation = 8;
 pub type OELinuxUIImportOrigin = i32;
 pub const OE_LINUX_UI_IMPORT_DIALOG: OELinuxUIImportOrigin = 0;
 pub const OE_LINUX_UI_IMPORT_APPLICATION_OPEN: OELinuxUIImportOrigin = 1;
@@ -35,6 +37,31 @@ pub const OE_LINUX_UI_GAME_CLOSE_CANCELLED: OELinuxUIGameActionKind = 7;
 pub const OE_LINUX_UI_GAME_CONTINUE_QUICK_SAVE: OELinuxUIGameActionKind = 8;
 pub const OE_LINUX_UI_GAME_START_IN_GAME_SAVE: OELinuxUIGameActionKind = 9;
 pub const OE_LINUX_UI_GAME_UNDO_QUICK_SAVE: OELinuxUIGameActionKind = 10;
+pub const OE_LINUX_UI_GAME_NEW_SNAPSHOT: OELinuxUIGameActionKind = 11;
+pub const OE_LINUX_UI_GAME_CONTINUE_CANCELLED: OELinuxUIGameActionKind = 12;
+pub type OELinuxUISkinCommand = i32;
+pub const OE_LINUX_UI_SKIN_IMPORT: OELinuxUISkinCommand = 0;
+pub const OE_LINUX_UI_SKIN_EXPORT: OELinuxUISkinCommand = 1;
+pub const OE_LINUX_UI_SKIN_RESET: OELinuxUISkinCommand = 2;
+pub const OE_LINUX_UI_SKIN_EXPORT_CSS: OELinuxUISkinCommand = 3;
+pub const OE_LINUX_UI_SKIN_COPY_CSS: OELinuxUISkinCommand = 4;
+pub const OE_LINUX_UI_SKIN_IMPORT_CSS: OELinuxUISkinCommand = 5;
+pub const OE_LINUX_UI_SKIN_EDIT: OELinuxUISkinCommand = 6;
+pub const OE_LINUX_UI_SKIN_EDIT_CLOSE: OELinuxUISkinCommand = 7;
+pub const OE_LINUX_UI_SKIN_EDIT_ORIENTATION: OELinuxUISkinCommand = 8;
+pub const OE_LINUX_UI_SKIN_EDIT_SELECT: OELinuxUISkinCommand = 9;
+pub const OE_LINUX_UI_SKIN_EDIT_DRAG: OELinuxUISkinCommand = 10;
+pub const OE_LINUX_UI_SKIN_EDIT_DROP: OELinuxUISkinCommand = 11;
+pub const OE_LINUX_UI_SKIN_EDIT_FIELD: OELinuxUISkinCommand = 12;
+pub const OE_LINUX_UI_SKIN_EDIT_PART_MATERIAL: OELinuxUISkinCommand = 13;
+pub const OE_LINUX_UI_SKIN_EDIT_MATERIAL: OELinuxUISkinCommand = 14;
+pub const OE_LINUX_UI_SKIN_EDIT_PRINT: OELinuxUISkinCommand = 15;
+pub const OE_LINUX_UI_SKIN_EDIT_HOUSE: OELinuxUISkinCommand = 16;
+pub const OE_LINUX_UI_SKIN_EDIT_RESET_PART: OELinuxUISkinCommand = 17;
+pub const OE_LINUX_UI_SKIN_EDIT_RESET_SKIN: OELinuxUISkinCommand = 18;
+pub const OE_LINUX_UI_SKIN_EDIT_RESET_HOUSE: OELinuxUISkinCommand = 19;
+pub const OE_LINUX_UI_SKIN_EDIT_UNDO: OELinuxUISkinCommand = 20;
+pub const OE_LINUX_UI_SKIN_EDIT_REDO: OELinuxUISkinCommand = 21;
 pub type OELinuxUIInputDeviceKind = i32;
 pub const OE_LINUX_UI_INPUT_KEYBOARD: OELinuxUIInputDeviceKind = 0;
 pub const OE_LINUX_UI_INPUT_GAMEPAD: OELinuxUIInputDeviceKind = 1;
@@ -121,6 +148,12 @@ pub type OELinuxUIToggleCallback = Option<unsafe extern "C" fn(*mut c_void,i32)>
 pub type OELinuxUIValueCallback = Option<unsafe extern "C" fn(*mut c_void,f64)>;
 pub type OELinuxUISortCallback = Option<unsafe extern "C" fn(*mut c_void,u32)>;
 pub type OELinuxUITouchCallback = Option<unsafe extern "C" fn(*mut c_void,u64,*const c_char,i32)>;
+pub type OELinuxUISkinPointerCallback = Option<unsafe extern "C" fn(*mut c_void,u64,u32,f64,f64,i32)>;
+pub type OELinuxUISkinStickCallback = Option<unsafe extern "C" fn(*mut c_void,u64,*const c_char,f64,f64,i32)>;
+pub type OELinuxUISkinCommandCallback = Option<unsafe extern "C" fn(*mut c_void,u32,*const c_char,*const c_char,*const c_char,f64,f64)>;
+pub type OELinuxUISkinRenderCallback = Option<unsafe extern "C" fn(*mut c_void,i32,u32,u32,f64,i32,*mut OELinuxUISkinRendering) -> i32>;
+pub type OELinuxUISkinReleaseCallback = Option<unsafe extern "C" fn(*mut c_void,*mut OELinuxUISkinRendering)>;
+pub type OELinuxUISkinDestroyCallback = Option<unsafe extern "C" fn(*mut c_void)>;
 pub type oe_sdl_gamepad_device_callback = Option<unsafe extern "C" fn(*mut c_void,oe_sdl_gamepad_device_event,*const oe_sdl_gamepad_device_info)>;
 pub type oe_sdl_gamepad_button_callback = Option<unsafe extern "C" fn(*mut c_void,u32,i32,oe_sdl_gamepad_button,bool,u64)>;
 pub type oe_sdl_gamepad_axis_callback = Option<unsafe extern "C" fn(*mut c_void,u32,i32,oe_sdl_gamepad_axis,i16,u64)>;
@@ -196,6 +229,119 @@ pub type OEHTTPIsCancelled = Option<unsafe extern "C" fn(*mut c_void) -> i32>;
     pub player: u32,
     pub detail: *const c_char,
 }
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinLcd {
+    pub screen: u32,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub has_led: i32,
+    pub led_x: f64,
+    pub led_y: f64,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinHit {
+    pub identifier: *const c_char,
+    pub kind: u32,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub rotation: f64,
+    pub radius: f64,
+    pub control: *const c_char,
+    pub up: *const c_char,
+    pub down: *const c_char,
+    pub left: *const c_char,
+    pub right: *const c_char,
+    pub gate: f64,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinPrint {
+    pub kind: u32,
+    pub text: *const c_char,
+    pub detail: *const c_char,
+    pub x: f64,
+    pub y: f64,
+    pub anchor: f64,
+    pub rotation: f64,
+    pub size: f64,
+    pub weight: u32,
+    pub italic: i32,
+    pub tracking: f64,
+    pub color: u32,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinLayout {
+    pub width: f64,
+    pub height: f64,
+    pub lcds: *const OELinuxUISkinLcd,
+    pub lcd_count: usize,
+    pub hits: *const OELinuxUISkinHit,
+    pub hit_count: usize,
+    pub prints: *const OELinuxUISkinPrint,
+    pub print_count: usize,
+    pub shell_color: u32,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinImage {
+    pub pixels: *const u8,
+    pub width: u32,
+    pub height: u32,
+    pub x: i32,
+    pub y: i32,
+    pub part: *const c_char,
+    pub state: u32,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinRendering {
+    pub images: *const OELinuxUISkinImage,
+    pub count: usize,
+    pub milliseconds: f64,
+    pub owner: *mut c_void,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkin {
+    pub identifier: *const c_char,
+    pub name: *const c_char,
+    pub font: *const c_char,
+    pub portrait: OELinuxUISkinLayout,
+    pub landscape: OELinuxUISkinLayout,
+    pub lcd_dots: i32,
+    pub dead_zone: f64,
+    pub diagonal: f64,
+    pub model_size: f64,
+    pub model_weight: u32,
+    pub model_tracking: f64,
+    pub model_gap: f64,
+    pub model_rise: f64,
+    pub model_alpha: f64,
+    pub led_diameter: f64,
+    pub renderer: *mut c_void,
+    pub render: OELinuxUISkinRenderCallback,
+    pub release: OELinuxUISkinReleaseCallback,
+    pub destroy: OELinuxUISkinDestroyCallback,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinField {
+    pub kind: u32,
+    pub group: *const c_char,
+    pub key: *const c_char,
+    pub label: *const c_char,
+    pub value: f64,
+    pub minimum: f64,
+    pub maximum: f64,
+    pub step: f64,
+    pub text: *const c_char,
+    pub choices: *const c_char,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinEditor {
+    pub open: i32,
+    pub landscape: i32,
+    pub skin_name: *const c_char,
+    pub selected: *const c_char,
+    pub fields: *const OELinuxUISkinField,
+    pub field_count: usize,
+    pub guides: *const f64,
+    pub guide_vertical: *const i32,
+    pub guide_count: usize,
+    pub can_undo: i32,
+    pub can_redo: i32,
+    pub skin: *const OELinuxUISkin,
+}
 #[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUICallbacks {
     pub context: *mut c_void,
     pub library_selection_changed: OELinuxUILibrarySelectionCallback,
@@ -233,6 +379,42 @@ pub type OEHTTPIsCancelled = Option<unsafe extern "C" fn(*mut c_void) -> i32>;
     pub load_more_saves: OELinuxUIActionCallback,
     pub load_more_screenshots: OELinuxUIActionCallback,
     pub control_player_requested: OELinuxUIControlPlayerCallback,
+    pub skin_pointer: OELinuxUISkinPointerCallback,
+    pub skin_command: OELinuxUISkinCommandCallback,
+    pub skin_stick: OELinuxUISkinStickCallback,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUISkinState {
+    pub active: i32,
+    pub landscape: i32,
+    pub rendered: i32,
+    pub progress: f64,
+    pub render_ms: f64,
+    pub renders: u32,
+    pub pressed: u32,
+    pub width: i32,
+    pub height: i32,
+    pub lcd_x: f64,
+    pub lcd_y: f64,
+    pub lcd_width: f64,
+    pub lcd_height: f64,
+    pub editor_open: i32,
+    pub touch_events: u32,
+    pub event_delay_ms: f64,
+}
+#[repr(C)] #[derive(Clone,Copy,Default)] pub struct OELinuxUIPhoneBar {
+    pub bar_x: f64,
+    pub bar_width: f64,
+    pub window_width: f64,
+    pub labels: i32,
+    pub truncated_labels: i32,
+    pub view_controls: i32,
+    pub hud_shown: i32,
+    pub hud_handle: i32,
+    pub grown: i32,
+    pub section: i32,
+    pub view: i32,
+    pub notice: i32,
+    pub paused: i32,
 }
 #[repr(C)] #[derive(Clone,Copy,Default)] pub struct oe_pipewire_output_config {
     pub sample_rate: u32,
@@ -270,6 +452,21 @@ unsafe extern "C" {
     pub fn oe_linux_ui_controller_route(ui: *mut OELinuxUI) -> i32;
     pub fn oe_linux_ui_navigate(ui: *mut OELinuxUI, command: OELinuxUINavigation) -> i32;
     pub fn oe_linux_ui_set_touch_system(ui: *mut OELinuxUI, system: *const c_char, generation: u64);
+    pub fn oe_linux_ui_set_skin(ui: *mut OELinuxUI, skin: *const OELinuxUISkin, generation: u64);
+    pub fn oe_linux_ui_set_skin_editor(ui: *mut OELinuxUI, editor: *const OELinuxUISkinEditor);
+    pub fn oe_linux_ui_copy_text(ui: *mut OELinuxUI, text: *const c_char);
+    pub fn oe_linux_ui_skin_state(ui: *mut OELinuxUI, state: *mut OELinuxUISkinState) -> i32;
+    pub fn oe_linux_ui_skin_touch(ui: *mut OELinuxUI, finger: u32, x: f64, y: f64, phase: i32) -> i32;
+    pub fn oe_linux_ui_skin_save_png(ui: *mut OELinuxUI, path: *const c_char) -> i32;
+    pub fn oe_linux_ui_close_for_test(ui: *mut OELinuxUI) -> i32;
+    pub fn oe_linux_ui_answer_sheet_for_test(ui: *mut OELinuxUI, answer: i32) -> i32;
+    pub fn oe_linux_ui_resize_for_test(ui: *mut OELinuxUI, width: i32, height: i32) -> i32;
+    pub fn oe_linux_ui_skin_editor_drag(ui: *mut OELinuxUI, part: *const c_char, x: f64, y: f64) -> i32;
+    pub fn oe_linux_ui_library_layout(ui: *mut OELinuxUI, minimum: *mut i32, width: *mut i32, height: *mut i32) -> i32;
+    pub fn oe_linux_ui_save_window_png(ui: *mut OELinuxUI, path: *const c_char) -> i32;
+    pub fn oe_linux_ui_phone_bar(ui: *mut OELinuxUI, bar: *mut OELinuxUIPhoneBar) -> i32;
+    pub fn oe_linux_ui_first_game_point(ui: *mut OELinuxUI, x: *mut f64, y: *mut f64) -> i32;
+    pub fn oe_linux_ui_widget_point(ui: *mut OELinuxUI, text: *const c_char, x: *mut f64, y: *mut f64) -> i32;
     pub fn oe_linux_ui_forward_to_existing(application_id: *const c_char, argc: i32, argv: *mut *mut c_char, timeout_milliseconds: u32) -> i32;
     pub fn oe_linux_ui_activate_existing(application_id: *const c_char) -> i32;
     pub fn oe_linux_ui_destroy(ui: *mut OELinuxUI);
@@ -403,6 +600,110 @@ unsafe extern "C" {
     pub fn oe_abi_offset_OELinuxUIInputDevice_kind() -> usize;
     pub fn oe_abi_offset_OELinuxUIInputDevice_player() -> usize;
     pub fn oe_abi_offset_OELinuxUIInputDevice_detail() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinLcd() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_screen() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_y() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_has_led() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_led_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLcd_led_y() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinHit() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_identifier() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_kind() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_y() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_rotation() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_radius() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_control() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_up() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_down() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_left() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_right() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinHit_gate() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinPrint() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_kind() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_text() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_detail() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_y() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_anchor() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_rotation() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_size() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_weight() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_italic() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_tracking() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinPrint_color() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinLayout() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_lcds() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_lcd_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_hits() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_hit_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_prints() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_print_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinLayout_shell_color() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinImage() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_pixels() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_y() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_part() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinImage_state() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinRendering() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinRendering_images() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinRendering_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinRendering_milliseconds() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinRendering_owner() -> usize;
+    pub fn oe_abi_size_OELinuxUISkin() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_identifier() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_name() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_font() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_portrait() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_landscape() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_lcd_dots() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_dead_zone() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_diagonal() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_size() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_weight() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_tracking() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_gap() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_rise() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_model_alpha() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_led_diameter() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_renderer() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_render() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_release() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkin_destroy() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinField() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_kind() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_group() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_key() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_label() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_value() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_minimum() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_maximum() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_step() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_text() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinField_choices() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinEditor() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_open() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_landscape() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_skin_name() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_selected() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_fields() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_field_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_guides() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_guide_vertical() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_guide_count() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_can_undo() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_can_redo() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinEditor_skin() -> usize;
     pub fn oe_abi_size_OELinuxUICallbacks() -> usize;
     pub fn oe_abi_offset_OELinuxUICallbacks_context() -> usize;
     pub fn oe_abi_offset_OELinuxUICallbacks_library_selection_changed() -> usize;
@@ -440,6 +741,40 @@ unsafe extern "C" {
     pub fn oe_abi_offset_OELinuxUICallbacks_load_more_saves() -> usize;
     pub fn oe_abi_offset_OELinuxUICallbacks_load_more_screenshots() -> usize;
     pub fn oe_abi_offset_OELinuxUICallbacks_control_player_requested() -> usize;
+    pub fn oe_abi_offset_OELinuxUICallbacks_skin_pointer() -> usize;
+    pub fn oe_abi_offset_OELinuxUICallbacks_skin_command() -> usize;
+    pub fn oe_abi_offset_OELinuxUICallbacks_skin_stick() -> usize;
+    pub fn oe_abi_size_OELinuxUISkinState() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_active() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_landscape() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_rendered() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_progress() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_render_ms() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_renders() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_pressed() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_lcd_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_lcd_y() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_lcd_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_lcd_height() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_editor_open() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_touch_events() -> usize;
+    pub fn oe_abi_offset_OELinuxUISkinState_event_delay_ms() -> usize;
+    pub fn oe_abi_size_OELinuxUIPhoneBar() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_bar_x() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_bar_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_window_width() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_labels() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_truncated_labels() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_view_controls() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_hud_shown() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_hud_handle() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_grown() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_section() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_view() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_notice() -> usize;
+    pub fn oe_abi_offset_OELinuxUIPhoneBar_paused() -> usize;
     pub fn oe_abi_size_oe_pipewire_output_config() -> usize;
     pub fn oe_abi_offset_oe_pipewire_output_config_sample_rate() -> usize;
     pub fn oe_abi_offset_oe_pipewire_output_config_channels() -> usize;
@@ -532,6 +867,110 @@ assert_eq!(offset_of!(OELinuxUIInputDevice,name), oe_abi_offset_OELinuxUIInputDe
 assert_eq!(offset_of!(OELinuxUIInputDevice,kind), oe_abi_offset_OELinuxUIInputDevice_kind());
 assert_eq!(offset_of!(OELinuxUIInputDevice,player), oe_abi_offset_OELinuxUIInputDevice_player());
 assert_eq!(offset_of!(OELinuxUIInputDevice,detail), oe_abi_offset_OELinuxUIInputDevice_detail());
+assert_eq!(size_of::<OELinuxUISkinLcd>(), oe_abi_size_OELinuxUISkinLcd());
+assert_eq!(offset_of!(OELinuxUISkinLcd,screen), oe_abi_offset_OELinuxUISkinLcd_screen());
+assert_eq!(offset_of!(OELinuxUISkinLcd,x), oe_abi_offset_OELinuxUISkinLcd_x());
+assert_eq!(offset_of!(OELinuxUISkinLcd,y), oe_abi_offset_OELinuxUISkinLcd_y());
+assert_eq!(offset_of!(OELinuxUISkinLcd,width), oe_abi_offset_OELinuxUISkinLcd_width());
+assert_eq!(offset_of!(OELinuxUISkinLcd,height), oe_abi_offset_OELinuxUISkinLcd_height());
+assert_eq!(offset_of!(OELinuxUISkinLcd,has_led), oe_abi_offset_OELinuxUISkinLcd_has_led());
+assert_eq!(offset_of!(OELinuxUISkinLcd,led_x), oe_abi_offset_OELinuxUISkinLcd_led_x());
+assert_eq!(offset_of!(OELinuxUISkinLcd,led_y), oe_abi_offset_OELinuxUISkinLcd_led_y());
+assert_eq!(size_of::<OELinuxUISkinHit>(), oe_abi_size_OELinuxUISkinHit());
+assert_eq!(offset_of!(OELinuxUISkinHit,identifier), oe_abi_offset_OELinuxUISkinHit_identifier());
+assert_eq!(offset_of!(OELinuxUISkinHit,kind), oe_abi_offset_OELinuxUISkinHit_kind());
+assert_eq!(offset_of!(OELinuxUISkinHit,x), oe_abi_offset_OELinuxUISkinHit_x());
+assert_eq!(offset_of!(OELinuxUISkinHit,y), oe_abi_offset_OELinuxUISkinHit_y());
+assert_eq!(offset_of!(OELinuxUISkinHit,width), oe_abi_offset_OELinuxUISkinHit_width());
+assert_eq!(offset_of!(OELinuxUISkinHit,height), oe_abi_offset_OELinuxUISkinHit_height());
+assert_eq!(offset_of!(OELinuxUISkinHit,rotation), oe_abi_offset_OELinuxUISkinHit_rotation());
+assert_eq!(offset_of!(OELinuxUISkinHit,radius), oe_abi_offset_OELinuxUISkinHit_radius());
+assert_eq!(offset_of!(OELinuxUISkinHit,control), oe_abi_offset_OELinuxUISkinHit_control());
+assert_eq!(offset_of!(OELinuxUISkinHit,up), oe_abi_offset_OELinuxUISkinHit_up());
+assert_eq!(offset_of!(OELinuxUISkinHit,down), oe_abi_offset_OELinuxUISkinHit_down());
+assert_eq!(offset_of!(OELinuxUISkinHit,left), oe_abi_offset_OELinuxUISkinHit_left());
+assert_eq!(offset_of!(OELinuxUISkinHit,right), oe_abi_offset_OELinuxUISkinHit_right());
+assert_eq!(offset_of!(OELinuxUISkinHit,gate), oe_abi_offset_OELinuxUISkinHit_gate());
+assert_eq!(size_of::<OELinuxUISkinPrint>(), oe_abi_size_OELinuxUISkinPrint());
+assert_eq!(offset_of!(OELinuxUISkinPrint,kind), oe_abi_offset_OELinuxUISkinPrint_kind());
+assert_eq!(offset_of!(OELinuxUISkinPrint,text), oe_abi_offset_OELinuxUISkinPrint_text());
+assert_eq!(offset_of!(OELinuxUISkinPrint,detail), oe_abi_offset_OELinuxUISkinPrint_detail());
+assert_eq!(offset_of!(OELinuxUISkinPrint,x), oe_abi_offset_OELinuxUISkinPrint_x());
+assert_eq!(offset_of!(OELinuxUISkinPrint,y), oe_abi_offset_OELinuxUISkinPrint_y());
+assert_eq!(offset_of!(OELinuxUISkinPrint,anchor), oe_abi_offset_OELinuxUISkinPrint_anchor());
+assert_eq!(offset_of!(OELinuxUISkinPrint,rotation), oe_abi_offset_OELinuxUISkinPrint_rotation());
+assert_eq!(offset_of!(OELinuxUISkinPrint,size), oe_abi_offset_OELinuxUISkinPrint_size());
+assert_eq!(offset_of!(OELinuxUISkinPrint,weight), oe_abi_offset_OELinuxUISkinPrint_weight());
+assert_eq!(offset_of!(OELinuxUISkinPrint,italic), oe_abi_offset_OELinuxUISkinPrint_italic());
+assert_eq!(offset_of!(OELinuxUISkinPrint,tracking), oe_abi_offset_OELinuxUISkinPrint_tracking());
+assert_eq!(offset_of!(OELinuxUISkinPrint,color), oe_abi_offset_OELinuxUISkinPrint_color());
+assert_eq!(size_of::<OELinuxUISkinLayout>(), oe_abi_size_OELinuxUISkinLayout());
+assert_eq!(offset_of!(OELinuxUISkinLayout,width), oe_abi_offset_OELinuxUISkinLayout_width());
+assert_eq!(offset_of!(OELinuxUISkinLayout,height), oe_abi_offset_OELinuxUISkinLayout_height());
+assert_eq!(offset_of!(OELinuxUISkinLayout,lcds), oe_abi_offset_OELinuxUISkinLayout_lcds());
+assert_eq!(offset_of!(OELinuxUISkinLayout,lcd_count), oe_abi_offset_OELinuxUISkinLayout_lcd_count());
+assert_eq!(offset_of!(OELinuxUISkinLayout,hits), oe_abi_offset_OELinuxUISkinLayout_hits());
+assert_eq!(offset_of!(OELinuxUISkinLayout,hit_count), oe_abi_offset_OELinuxUISkinLayout_hit_count());
+assert_eq!(offset_of!(OELinuxUISkinLayout,prints), oe_abi_offset_OELinuxUISkinLayout_prints());
+assert_eq!(offset_of!(OELinuxUISkinLayout,print_count), oe_abi_offset_OELinuxUISkinLayout_print_count());
+assert_eq!(offset_of!(OELinuxUISkinLayout,shell_color), oe_abi_offset_OELinuxUISkinLayout_shell_color());
+assert_eq!(size_of::<OELinuxUISkinImage>(), oe_abi_size_OELinuxUISkinImage());
+assert_eq!(offset_of!(OELinuxUISkinImage,pixels), oe_abi_offset_OELinuxUISkinImage_pixels());
+assert_eq!(offset_of!(OELinuxUISkinImage,width), oe_abi_offset_OELinuxUISkinImage_width());
+assert_eq!(offset_of!(OELinuxUISkinImage,height), oe_abi_offset_OELinuxUISkinImage_height());
+assert_eq!(offset_of!(OELinuxUISkinImage,x), oe_abi_offset_OELinuxUISkinImage_x());
+assert_eq!(offset_of!(OELinuxUISkinImage,y), oe_abi_offset_OELinuxUISkinImage_y());
+assert_eq!(offset_of!(OELinuxUISkinImage,part), oe_abi_offset_OELinuxUISkinImage_part());
+assert_eq!(offset_of!(OELinuxUISkinImage,state), oe_abi_offset_OELinuxUISkinImage_state());
+assert_eq!(size_of::<OELinuxUISkinRendering>(), oe_abi_size_OELinuxUISkinRendering());
+assert_eq!(offset_of!(OELinuxUISkinRendering,images), oe_abi_offset_OELinuxUISkinRendering_images());
+assert_eq!(offset_of!(OELinuxUISkinRendering,count), oe_abi_offset_OELinuxUISkinRendering_count());
+assert_eq!(offset_of!(OELinuxUISkinRendering,milliseconds), oe_abi_offset_OELinuxUISkinRendering_milliseconds());
+assert_eq!(offset_of!(OELinuxUISkinRendering,owner), oe_abi_offset_OELinuxUISkinRendering_owner());
+assert_eq!(size_of::<OELinuxUISkin>(), oe_abi_size_OELinuxUISkin());
+assert_eq!(offset_of!(OELinuxUISkin,identifier), oe_abi_offset_OELinuxUISkin_identifier());
+assert_eq!(offset_of!(OELinuxUISkin,name), oe_abi_offset_OELinuxUISkin_name());
+assert_eq!(offset_of!(OELinuxUISkin,font), oe_abi_offset_OELinuxUISkin_font());
+assert_eq!(offset_of!(OELinuxUISkin,portrait), oe_abi_offset_OELinuxUISkin_portrait());
+assert_eq!(offset_of!(OELinuxUISkin,landscape), oe_abi_offset_OELinuxUISkin_landscape());
+assert_eq!(offset_of!(OELinuxUISkin,lcd_dots), oe_abi_offset_OELinuxUISkin_lcd_dots());
+assert_eq!(offset_of!(OELinuxUISkin,dead_zone), oe_abi_offset_OELinuxUISkin_dead_zone());
+assert_eq!(offset_of!(OELinuxUISkin,diagonal), oe_abi_offset_OELinuxUISkin_diagonal());
+assert_eq!(offset_of!(OELinuxUISkin,model_size), oe_abi_offset_OELinuxUISkin_model_size());
+assert_eq!(offset_of!(OELinuxUISkin,model_weight), oe_abi_offset_OELinuxUISkin_model_weight());
+assert_eq!(offset_of!(OELinuxUISkin,model_tracking), oe_abi_offset_OELinuxUISkin_model_tracking());
+assert_eq!(offset_of!(OELinuxUISkin,model_gap), oe_abi_offset_OELinuxUISkin_model_gap());
+assert_eq!(offset_of!(OELinuxUISkin,model_rise), oe_abi_offset_OELinuxUISkin_model_rise());
+assert_eq!(offset_of!(OELinuxUISkin,model_alpha), oe_abi_offset_OELinuxUISkin_model_alpha());
+assert_eq!(offset_of!(OELinuxUISkin,led_diameter), oe_abi_offset_OELinuxUISkin_led_diameter());
+assert_eq!(offset_of!(OELinuxUISkin,renderer), oe_abi_offset_OELinuxUISkin_renderer());
+assert_eq!(offset_of!(OELinuxUISkin,render), oe_abi_offset_OELinuxUISkin_render());
+assert_eq!(offset_of!(OELinuxUISkin,release), oe_abi_offset_OELinuxUISkin_release());
+assert_eq!(offset_of!(OELinuxUISkin,destroy), oe_abi_offset_OELinuxUISkin_destroy());
+assert_eq!(size_of::<OELinuxUISkinField>(), oe_abi_size_OELinuxUISkinField());
+assert_eq!(offset_of!(OELinuxUISkinField,kind), oe_abi_offset_OELinuxUISkinField_kind());
+assert_eq!(offset_of!(OELinuxUISkinField,group), oe_abi_offset_OELinuxUISkinField_group());
+assert_eq!(offset_of!(OELinuxUISkinField,key), oe_abi_offset_OELinuxUISkinField_key());
+assert_eq!(offset_of!(OELinuxUISkinField,label), oe_abi_offset_OELinuxUISkinField_label());
+assert_eq!(offset_of!(OELinuxUISkinField,value), oe_abi_offset_OELinuxUISkinField_value());
+assert_eq!(offset_of!(OELinuxUISkinField,minimum), oe_abi_offset_OELinuxUISkinField_minimum());
+assert_eq!(offset_of!(OELinuxUISkinField,maximum), oe_abi_offset_OELinuxUISkinField_maximum());
+assert_eq!(offset_of!(OELinuxUISkinField,step), oe_abi_offset_OELinuxUISkinField_step());
+assert_eq!(offset_of!(OELinuxUISkinField,text), oe_abi_offset_OELinuxUISkinField_text());
+assert_eq!(offset_of!(OELinuxUISkinField,choices), oe_abi_offset_OELinuxUISkinField_choices());
+assert_eq!(size_of::<OELinuxUISkinEditor>(), oe_abi_size_OELinuxUISkinEditor());
+assert_eq!(offset_of!(OELinuxUISkinEditor,open), oe_abi_offset_OELinuxUISkinEditor_open());
+assert_eq!(offset_of!(OELinuxUISkinEditor,landscape), oe_abi_offset_OELinuxUISkinEditor_landscape());
+assert_eq!(offset_of!(OELinuxUISkinEditor,skin_name), oe_abi_offset_OELinuxUISkinEditor_skin_name());
+assert_eq!(offset_of!(OELinuxUISkinEditor,selected), oe_abi_offset_OELinuxUISkinEditor_selected());
+assert_eq!(offset_of!(OELinuxUISkinEditor,fields), oe_abi_offset_OELinuxUISkinEditor_fields());
+assert_eq!(offset_of!(OELinuxUISkinEditor,field_count), oe_abi_offset_OELinuxUISkinEditor_field_count());
+assert_eq!(offset_of!(OELinuxUISkinEditor,guides), oe_abi_offset_OELinuxUISkinEditor_guides());
+assert_eq!(offset_of!(OELinuxUISkinEditor,guide_vertical), oe_abi_offset_OELinuxUISkinEditor_guide_vertical());
+assert_eq!(offset_of!(OELinuxUISkinEditor,guide_count), oe_abi_offset_OELinuxUISkinEditor_guide_count());
+assert_eq!(offset_of!(OELinuxUISkinEditor,can_undo), oe_abi_offset_OELinuxUISkinEditor_can_undo());
+assert_eq!(offset_of!(OELinuxUISkinEditor,can_redo), oe_abi_offset_OELinuxUISkinEditor_can_redo());
+assert_eq!(offset_of!(OELinuxUISkinEditor,skin), oe_abi_offset_OELinuxUISkinEditor_skin());
 assert_eq!(size_of::<OELinuxUICallbacks>(), oe_abi_size_OELinuxUICallbacks());
 assert_eq!(offset_of!(OELinuxUICallbacks,context), oe_abi_offset_OELinuxUICallbacks_context());
 assert_eq!(offset_of!(OELinuxUICallbacks,library_selection_changed), oe_abi_offset_OELinuxUICallbacks_library_selection_changed());
@@ -569,6 +1008,40 @@ assert_eq!(offset_of!(OELinuxUICallbacks,touch_input), oe_abi_offset_OELinuxUICa
 assert_eq!(offset_of!(OELinuxUICallbacks,load_more_saves), oe_abi_offset_OELinuxUICallbacks_load_more_saves());
 assert_eq!(offset_of!(OELinuxUICallbacks,load_more_screenshots), oe_abi_offset_OELinuxUICallbacks_load_more_screenshots());
 assert_eq!(offset_of!(OELinuxUICallbacks,control_player_requested), oe_abi_offset_OELinuxUICallbacks_control_player_requested());
+assert_eq!(offset_of!(OELinuxUICallbacks,skin_pointer), oe_abi_offset_OELinuxUICallbacks_skin_pointer());
+assert_eq!(offset_of!(OELinuxUICallbacks,skin_command), oe_abi_offset_OELinuxUICallbacks_skin_command());
+assert_eq!(offset_of!(OELinuxUICallbacks,skin_stick), oe_abi_offset_OELinuxUICallbacks_skin_stick());
+assert_eq!(size_of::<OELinuxUISkinState>(), oe_abi_size_OELinuxUISkinState());
+assert_eq!(offset_of!(OELinuxUISkinState,active), oe_abi_offset_OELinuxUISkinState_active());
+assert_eq!(offset_of!(OELinuxUISkinState,landscape), oe_abi_offset_OELinuxUISkinState_landscape());
+assert_eq!(offset_of!(OELinuxUISkinState,rendered), oe_abi_offset_OELinuxUISkinState_rendered());
+assert_eq!(offset_of!(OELinuxUISkinState,progress), oe_abi_offset_OELinuxUISkinState_progress());
+assert_eq!(offset_of!(OELinuxUISkinState,render_ms), oe_abi_offset_OELinuxUISkinState_render_ms());
+assert_eq!(offset_of!(OELinuxUISkinState,renders), oe_abi_offset_OELinuxUISkinState_renders());
+assert_eq!(offset_of!(OELinuxUISkinState,pressed), oe_abi_offset_OELinuxUISkinState_pressed());
+assert_eq!(offset_of!(OELinuxUISkinState,width), oe_abi_offset_OELinuxUISkinState_width());
+assert_eq!(offset_of!(OELinuxUISkinState,height), oe_abi_offset_OELinuxUISkinState_height());
+assert_eq!(offset_of!(OELinuxUISkinState,lcd_x), oe_abi_offset_OELinuxUISkinState_lcd_x());
+assert_eq!(offset_of!(OELinuxUISkinState,lcd_y), oe_abi_offset_OELinuxUISkinState_lcd_y());
+assert_eq!(offset_of!(OELinuxUISkinState,lcd_width), oe_abi_offset_OELinuxUISkinState_lcd_width());
+assert_eq!(offset_of!(OELinuxUISkinState,lcd_height), oe_abi_offset_OELinuxUISkinState_lcd_height());
+assert_eq!(offset_of!(OELinuxUISkinState,editor_open), oe_abi_offset_OELinuxUISkinState_editor_open());
+assert_eq!(offset_of!(OELinuxUISkinState,touch_events), oe_abi_offset_OELinuxUISkinState_touch_events());
+assert_eq!(offset_of!(OELinuxUISkinState,event_delay_ms), oe_abi_offset_OELinuxUISkinState_event_delay_ms());
+assert_eq!(size_of::<OELinuxUIPhoneBar>(), oe_abi_size_OELinuxUIPhoneBar());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,bar_x), oe_abi_offset_OELinuxUIPhoneBar_bar_x());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,bar_width), oe_abi_offset_OELinuxUIPhoneBar_bar_width());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,window_width), oe_abi_offset_OELinuxUIPhoneBar_window_width());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,labels), oe_abi_offset_OELinuxUIPhoneBar_labels());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,truncated_labels), oe_abi_offset_OELinuxUIPhoneBar_truncated_labels());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,view_controls), oe_abi_offset_OELinuxUIPhoneBar_view_controls());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,hud_shown), oe_abi_offset_OELinuxUIPhoneBar_hud_shown());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,hud_handle), oe_abi_offset_OELinuxUIPhoneBar_hud_handle());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,grown), oe_abi_offset_OELinuxUIPhoneBar_grown());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,section), oe_abi_offset_OELinuxUIPhoneBar_section());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,view), oe_abi_offset_OELinuxUIPhoneBar_view());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,notice), oe_abi_offset_OELinuxUIPhoneBar_notice());
+assert_eq!(offset_of!(OELinuxUIPhoneBar,paused), oe_abi_offset_OELinuxUIPhoneBar_paused());
 assert_eq!(size_of::<oe_pipewire_output_config>(), oe_abi_size_oe_pipewire_output_config());
 assert_eq!(offset_of!(oe_pipewire_output_config,sample_rate), oe_abi_offset_oe_pipewire_output_config_sample_rate());
 assert_eq!(offset_of!(oe_pipewire_output_config,channels), oe_abi_offset_oe_pipewire_output_config_channels());

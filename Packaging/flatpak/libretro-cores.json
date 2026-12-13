@@ -4,10 +4,25 @@
   "build-commands": [],
   "modules": [
     {
+      "name": "core-bsnes",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine bsnes /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/bsnes.git",
+          "commit": "63ee22f7af8f5d1ada295c2c98fd7bf261fa62a7",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
       "name": "core-nestopia",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py nestopia /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine nestopia /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -33,10 +48,40 @@
       ]
     },
     {
+      "name": "core-clownmdemu",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine clownmdemu /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/Clownacy/clownmdemu-libretro.git",
+          "commit": "f8395036544d806ebc68fd110a5621c49991a91d",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-gearsystem",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine gearsystem /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/drhelius/Gearsystem.git",
+          "commit": "966a20d3301d1414903858f512077341ec8fa411",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
       "name": "core-gambatte",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py gambatte /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine gambatte /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -51,7 +96,7 @@
       "name": "core-mednafen_pce_fast",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py mednafen_pce_fast /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_pce_fast /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -66,7 +111,7 @@
       "name": "core-mednafen_ngp",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py mednafen_ngp /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_ngp /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -81,7 +126,7 @@
       "name": "core-mednafen_wswan",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py mednafen_wswan /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_wswan /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -96,7 +141,7 @@
       "name": "core-mednafen_vb",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py mednafen_vb /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_vb /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -108,10 +153,25 @@
       ]
     },
     {
+      "name": "core-mednafen_pcfx",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_pcfx /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-pcfx-libretro.git",
+          "commit": "c1650bad5fbdcc3c3ccd45e29e3983e1ccf16cff",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
       "name": "core-handy",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py handy /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine handy /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -126,7 +186,7 @@
       "name": "core-pokemini",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py pokemini /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine pokemini /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -141,7 +201,7 @@
       "name": "core-stella2014",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py stella2014 /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine stella2014 /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -156,7 +216,7 @@
       "name": "core-prosystem",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py prosystem /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine prosystem /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -168,10 +228,135 @@
       ]
     },
     {
+      "name": "core-a5200",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine a5200 /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/a5200.git",
+          "commit": "40c6f2f1ad4a3145b328d5baaf010fae6c7e752b",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-atari800",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine atari800 /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/libretro-atari800.git",
+          "commit": "4e7fbc73765c1a9670c7506616046ad1d4ccda51",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-virtualjaguar",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine virtualjaguar /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/virtualjaguar-libretro.git",
+          "commit": "ffea7893a59dd9b9e6f9b85c51627810338b0778",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-freeintv",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine freeintv /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/FreeIntv.git",
+          "commit": "ef3e0fe322bec62a7f916c0bb0834c08c348d0b4",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-o2em",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine o2em /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/libretro-o2em.git",
+          "commit": "679d6fec04963f6e70a7ec217e3d0ebb1fe472fc",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-gearcoleco",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine gearcoleco /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/drhelius/Gearcoleco.git",
+          "commit": "be1a3716d2db312c1add1639753258e365f2dfd4",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-vecx",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine vecx /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/libretro-vecx.git",
+          "commit": "dccff5402a16d1ea7c112095a8e42632bf149506",
+          "dest": "engine"
+        },
+        {
+          "type": "patch",
+          "path": "patches/vecx-system-rom-from-system-directory.patch",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-potator",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine potator /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/potator.git",
+          "commit": "227c5f6f3ce74d32e9002ce24c1420288559a860",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
       "name": "core-pcsx_rearmed",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py pcsx_rearmed /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine pcsx_rearmed /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -183,10 +368,25 @@
       ]
     },
     {
+      "name": "core-mednafen_saturn",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine mednafen_saturn /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/beetle-saturn-libretro.git",
+          "commit": "7126d65b83b65b4316736434ecca2f5ff4f1a3dd",
+          "dest": "engine"
+        }
+      ]
+    },
+    {
       "name": "core-mupen64plus_next",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py mupen64plus_next /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine mupen64plus_next /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -195,9 +395,6 @@
           "commit": "15bada85906593376e8fd697f1b0b3af3a20f512",
           "dest": "engine"
         }
-      ],
-      "only-arches": [
-        "x86_64"
       ],
       "build-options": {
         "cflags": "-fno-lto",
@@ -209,7 +406,7 @@
       "name": "core-flycast",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py flycast /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine flycast /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -224,7 +421,7 @@
       "name": "core-ppsspp",
       "buildsystem": "simple",
       "build-commands": [
-        "python3 /app/lib/openlator-build/build-core.py ppsspp /app/share/openlator/Cores"
+        "python3 /app/lib/openlator-build/build-core.py engine ppsspp /app/share/openlator/Cores"
       ],
       "sources": [
         {
@@ -232,6 +429,87 @@
           "url": "https://github.com/hrydgard/ppsspp.git",
           "commit": "fa50bb1976065c4f8b1b47af227d367fe9771555",
           "dest": "engine"
+        }
+      ]
+    },
+    {
+      "name": "core-melondsds",
+      "buildsystem": "simple",
+      "build-commands": [
+        "python3 /app/lib/openlator-build/build-core.py engine melondsds /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/JesseTG/melonds-ds.git",
+          "commit": "f394adbacb5722ee97c1b37c8064da9a25818310",
+          "dest": "engine"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/JesseTG/melonDS.git",
+          "commit": "16f127dbb587a73371827ce79689c5d237c4b59b",
+          "dest": "engine/vendor/melonDS"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/libretro/libretro-common.git",
+          "commit": "fa8a1b572a444fcb552007019f8caf68281108aa",
+          "dest": "engine/vendor/libretro-common"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/andoalon/embed-binaries.git",
+          "commit": "078b62beba97e8192c99bfb16d5e17220cfc7598",
+          "dest": "engine/vendor/embed-binaries"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/g-truc/glm.git",
+          "commit": "6f14f4792a0cde5d0cf2c910506724d61cb95834",
+          "dest": "engine/vendor/glm"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/JesseTG/libslirp-mirror.git",
+          "commit": "e61dbd459c8c06607b3a84694489427e8ec60f17",
+          "dest": "engine/vendor/libslirp"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/robloach/pntr.git",
+          "commit": "a47fe167703b0ac3bfad00785b20b0dce6712509",
+          "dest": "engine/vendor/pntr"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/fmtlib/fmt.git",
+          "commit": "1be298e1bd68957e4cd352e1f676f00e07dcfb57",
+          "dest": "engine/vendor/fmt"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/yohhoy/yamc.git",
+          "commit": "4e015a7e8eb0d61c34e6928676c8c78881a72d73",
+          "dest": "engine/vendor/yamc"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/martinmoene/span-lite.git",
+          "commit": "f63fe2974943b5f555b928b10d910e457fbb93d4",
+          "dest": "engine/vendor/span-lite"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/HowardHinnant/date.git",
+          "commit": "179a6b921ccd6179b5b04dce812a89f71a51b4df",
+          "dest": "engine/vendor/date"
+        },
+        {
+          "type": "git",
+          "url": "https://github.com/madler/zlib.git",
+          "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498",
+          "dest": "engine/vendor/zlib"
         }
       ]
     }

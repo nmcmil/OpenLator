@@ -7,6 +7,7 @@
 //       frame's second and second-to-last rows must match (within 8)
 //   OE_SMOKE_PPM=PATH  write the last frame as a binary PPM
 //   OE_SMOKE_FRAMES=N  frames to run (default 90); OE_SMOKE_SILENT  no audio expected
+#define _POSIX_C_SOURCE 200809L
 #include "openlator_core.h"
 #include <dlfcn.h>
 #include <math.h>
@@ -16,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static unsigned video_frames, audio_callbacks, bad;
 static uint8_t *last;
@@ -119,8 +121,38 @@ int main(int argc, char **argv) {
     if (api->set_input(core, 0, argv[3], 1.0f, error, sizeof(error)) != OE_CORE_OK) return fail("input", error);
     const char *frames_text = getenv("OE_SMOKE_FRAMES");
     const unsigned frame_count = frames_text != NULL && atoi(frames_text) > 0 ? (unsigned)atoi(frames_text) : 90u;
-    for (unsigned frame = 0; frame < frame_count; frame++)
-        if (api->execute_frame(core, error, sizeof(error)) != OE_CORE_OK) return fail("frame", error);
+    /* The engine and bridge must stay quiet by default: a few lines at most while
+     * playing (OPENLATOR_CORE_LOG=debug turns the engine's debug messages on). */
+    char capture_path[] = "/tmp/openemu-libretro-log-XXXXXX";
+    const int capture = mkstemp(capture_path);
+    if (capture < 0) return fail("log capture", "mkstemp");
+    fflush(stdout);
+    fflush(stderr);
+    const int saved_out = dup(1), saved_err = dup(2);
+    dup2(capture, 1);
+    dup2(capture, 2);
+    int frame_failed = 0;
+    for (unsigned frame = 0; frame < frame_count && !frame_failed; frame++)
+        frame_failed = api->execute_frame(core, error, sizeof(error)) != OE_CORE_OK;
+    fflush(stdout);
+    fflush(stderr);
+    dup2(saved_out, 1);
+    dup2(saved_err, 2);
+    close(saved_out);
+    close(saved_err);
+    unsigned log_lines = 0;
+    FILE *log = fopen(capture_path, "r");
+    for (int c; log != NULL && (c = fgetc(log)) != EOF;) log_lines += c == '\n';
+    if (log != NULL) fclose(log);
+    close(capture);
+    unlink(capture_path);
+    if (frame_failed) return fail("frame", error);
+    const char *verbose = getenv("OPENLATOR_CORE_LOG");
+    if ((verbose == NULL || strcmp(verbose, "debug") != 0) && log_lines > 4) {
+        snprintf(error, sizeof(error), "%u log lines in %u frames", log_lines, frame_count);
+        return fail("log volume", error);
+    }
+    printf("log volume: %u lines in %u frames\n", log_lines, frame_count);
     (void)api->set_input(core, 0, argv[3], 0.0f, error, sizeof(error));
     /* OE_SMOKE_SILENT: the test program makes no sound (N64 audio exists only when a
      * game sends it). */

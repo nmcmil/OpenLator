@@ -14,17 +14,8 @@
     "--device=all",
     "--socket=pulseaudio",
     "--filesystem=xdg-run/pipewire-0",
-    "--share=network",
-    "--env=OPENLATOR_CORE_PATH=/app/extensions/NonCommercial/Cores"
+    "--share=network"
   ],
-  "add-extensions": {
-    "io.github.nmcmil.OpenLator.Cores.NonCommercial": {
-      "directory": "extensions/NonCommercial",
-      "bundle": true,
-      "no-autodownload": false,
-      "autodelete": true
-    }
-  },
   "cleanup": [
     "/include",
     "/lib/pkgconfig",
@@ -32,6 +23,48 @@
     "*.la"
   ],
   "modules": [
+    {
+      "name": "openlator-core-catalog",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 -t /app/lib/openlator-build libretro-cores.json LICENSE",
+        "install -Dm755 -t /app/lib/openlator-build build-core.py"
+      ],
+      "cleanup": [
+        "/lib/openlator-build"
+      ],
+      "sources": [
+        {
+          "type": "file",
+          "path": "../../Packaging/libretro-cores.json"
+        },
+        {
+          "type": "file",
+          "path": "../../LICENSE"
+        },
+        {
+          "type": "file",
+          "path": "build-core.py"
+        }
+      ]
+    },
+    "libretro-cores.json",
+    {
+      "name": "figtree",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 assets/fonts/figtree/Figtree.ttf /app/share/fonts/figtree/Figtree.ttf",
+        "install -Dm644 assets/fonts/figtree/OFL.txt /app/share/licenses/io.github.nmcmil.OpenLator/OFL.Figtree.txt",
+        "install -Dm644 LICENSE.md /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI.md"
+      ],
+      "sources": [
+        {
+          "type": "git",
+          "url": "https://github.com/SimplyLuma/luma.git",
+          "commit": "453aa682cbf894b6bac247efe80ff24b6f06c375"
+        }
+      ]
+    },
     {
       "name": "luma-ui",
       "buildsystem": "meson",
@@ -58,12 +91,11 @@
       ]
     },
     {
-      "name": "figtree",
+      "name": "lumaui-icons",
       "buildsystem": "simple",
       "build-commands": [
-        "install -Dm644 assets/fonts/figtree/Figtree.ttf /app/share/fonts/figtree/Figtree.ttf",
-        "install -Dm644 assets/fonts/figtree/OFL.txt /app/share/licenses/io.github.nmcmil.OpenLator/OFL.Figtree.txt",
-        "install -Dm644 LICENSE.md /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI.md"
+        "install -Dm644 -t /app/share/icons/hicolor/scalable/actions assets/icon-theme/Prairie/symbolic/actions/lumaui-*.svg",
+        "install -Dm644 assets/icon-theme/Prairie/upstream/lucide/lumaui/LICENSE.txt /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI-icons"
       ],
       "sources": [
         {
@@ -73,53 +105,6 @@
         }
       ]
     },
-    {
-      "name": "openlator-build-support",
-      "buildsystem": "simple",
-      "build-commands": [
-        "install -Dm644 -t /app/lib/openlator-build/CoreAPI/include openlator_core.h",
-        "install -Dm644 -t /app/lib/openlator-build/Libretro openemu_libretro_core.c openemu_libretro_controls.h",
-        "install -Dm644 -t /app/lib/openlator-build libretro-cores.json LICENSE",
-        "install -Dm755 -t /app/lib/openlator-build build-core.py",
-        "install -Dm644 io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml /app/extensions/NonCommercial/share/metainfo/io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml",
-        "install -Dm644 LICENSE /app/extensions/NonCommercial/share/licenses/io.github.nmcmil.OpenLator.Cores.NonCommercial/LICENSE"
-      ],
-      "cleanup": [
-        "/lib/openlator-build"
-      ],
-      "sources": [
-        {
-          "type": "file",
-          "path": "../../Native/CoreAPI/include/openlator_core.h"
-        },
-        {
-          "type": "file",
-          "path": "../../Native/Cores/Libretro/openemu_libretro_core.c"
-        },
-        {
-          "type": "file",
-          "path": "../../Native/Cores/Libretro/openemu_libretro_controls.h"
-        },
-        {
-          "type": "file",
-          "path": "../../Packaging/libretro-cores.json"
-        },
-        {
-          "type": "file",
-          "path": "../../LICENSE"
-        },
-        {
-          "type": "file",
-          "path": "build-core.py"
-        },
-        {
-          "type": "file",
-          "path": "io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml"
-        }
-      ]
-    },
-    "libretro-cores.json",
-    "libretro-cores-noncommercial.json",
     {
       "name": "core-mgba",
       "buildsystem": "cmake-ninja",
@@ -135,8 +120,13 @@
       "sources": [
         {
           "type": "dir",
-          "path": "../../Native",
-          "dest": "Native"
+          "path": "../../Native/Cores/mGBA",
+          "dest": "Native/Cores/mGBA"
+        },
+        {
+          "type": "dir",
+          "path": "../../Native/CoreAPI",
+          "dest": "Native/CoreAPI"
         },
         {
           "type": "archive",
@@ -147,17 +137,29 @@
       ]
     },
     {
-      "name": "lumaui-icons",
+      "name": "openlator-bridge",
       "buildsystem": "simple",
       "build-commands": [
-        "install -Dm644 -t /app/share/icons/hicolor/scalable/actions assets/icon-theme/Prairie/symbolic/actions/lumaui-*.svg",
-        "install -Dm644 assets/icon-theme/Prairie/upstream/lucide/lumaui/LICENSE.txt /app/share/licenses/io.github.nmcmil.OpenLator/LICENSE.LumaUI-icons"
+        "install -Dm644 -t /app/lib/openlator-build/CoreAPI/include openlator_core.h openlator_core_log.h",
+        "install -Dm644 -t /app/lib/openlator-build/Libretro openemu_libretro_core.c openemu_libretro_controls.h",
+        "python3 /app/lib/openlator-build/build-core.py bridge /app/share/openlator/Cores"
       ],
       "sources": [
         {
-          "type": "git",
-          "url": "https://github.com/SimplyLuma/luma.git",
-          "commit": "453aa682cbf894b6bac247efe80ff24b6f06c375"
+          "type": "file",
+          "path": "../../Native/CoreAPI/include/openlator_core.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/CoreAPI/include/openlator_core_log.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_core.c"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_controls.h"
         }
       ]
     },

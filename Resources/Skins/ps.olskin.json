@@ -1,0 +1,476 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "ps",
+ "name": "PlayStation",
+ "systems": [
+  "psx"
+ ],
+ "wordmark": "DUAL·ANALOG",
+ "print": "#4a4a52",
+ "homeIndicator": "dark",
+ "screen": {
+  "width": 320,
+  "height": 240,
+  "portraitScale": 1,
+  "landscapeScale": 1.2,
+  "dual": false,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#c7c7cb",
+   "finish": "matte"
+  },
+  "well": {
+   "color": "#a9a9af",
+   "finish": "matte"
+  },
+  "bezel": {
+   "color": "#2a2a2e",
+   "finish": "bezel"
+  },
+  "dpad": {
+   "color": "#55555b",
+   "finish": "satin"
+  },
+  "face": {
+   "color": "#9a9aa1",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#2b2b2f",
+   "finish": "rubber"
+  },
+  "stick": {
+   "color": "#2e2e32",
+   "finish": "rubber"
+  },
+  "shoulder": {
+   "color": "#a9a9af",
+   "finish": "satin"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 23,
+     "y": 62,
+     "w": 344,
+     "h": 264,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 12,
+      "y": 12
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "l2",
+    "l",
+    "r",
+    "r2",
+    "brand",
+    "menu",
+    "dpad",
+    "x",
+    "y",
+    "a",
+    "b",
+    "select",
+    "start",
+    "stick",
+    "stick2"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "circle",
+     "x": 90,
+     "y": 520.4,
+     "R": 64,
+     "z": -1.4,
+     "edge": 6,
+     "mat": "well"
+    },
+    "l2": {
+     "type": "key",
+     "x": 56,
+     "y": 348,
+     "w": 62,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "L2",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "l": {
+     "type": "key",
+     "x": 126,
+     "y": 348,
+     "w": 62,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "L1",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "r": {
+     "type": "key",
+     "x": 264,
+     "y": 348,
+     "w": 62,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "R1",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "r2": {
+     "type": "key",
+     "x": 334,
+     "y": 348,
+     "w": 62,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "R2",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "brand": {
+     "type": "brand",
+     "x": 28,
+     "y": 380,
+     "align": "left",
+     "small": 1
+    },
+    "menu": {
+     "type": "key",
+     "x": 349,
+     "y": 380,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 90,
+     "y": 520.4,
+     "s": 110,
+     "mat": "dpad",
+     "arrows": 0.45,
+     "split": 1
+    },
+    "x": {
+     "type": "btn",
+     "x": 294,
+     "y": 474.4,
+     "s": 44,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "△",
+     "glyph": 1,
+     "keyInk": "#2e9a6a"
+    },
+    "y": {
+     "type": "btn",
+     "x": 248,
+     "y": 520.4,
+     "s": 44,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "□",
+     "glyph": 1,
+     "keyInk": "#d0628e"
+    },
+    "a": {
+     "type": "btn",
+     "x": 340,
+     "y": 520.4,
+     "s": 44,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "○",
+     "glyph": 1,
+     "keyInk": "#d2423e"
+    },
+    "b": {
+     "type": "btn",
+     "x": 294,
+     "y": 566.4,
+     "s": 44,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "✕",
+     "glyph": 1,
+     "keyInk": "#3a6fc8"
+    },
+    "select": {
+     "type": "key",
+     "x": 169,
+     "y": 532.4,
+     "w": 28,
+     "h": 10,
+     "mat": "rubber",
+     "label": "SELECT"
+    },
+    "start": {
+     "type": "key",
+     "x": 221,
+     "y": 532.4,
+     "w": 28,
+     "h": 10,
+     "mat": "rubber",
+     "label": "START"
+    },
+    "stick": {
+     "type": "stick",
+     "x": 134,
+     "y": 678.4,
+     "s": 50,
+     "R": 38,
+     "mat": "stick",
+     "rings": 0
+    },
+    "stick2": {
+     "type": "stick",
+     "x": 250,
+     "y": 678.4,
+     "s": 50,
+     "R": 38,
+     "mat": "stick",
+     "rings": 0
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 218,
+     "y": 40,
+     "w": 408,
+     "h": 312,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 12,
+      "y": 12
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "l2",
+    "l",
+    "r",
+    "r2",
+    "dpad",
+    "x",
+    "y",
+    "a",
+    "b",
+    "stick",
+    "stick2",
+    "select",
+    "start",
+    "menu",
+    "brand"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "circle",
+     "x": 138.5,
+     "y": 146,
+     "R": 58,
+     "z": -1.4,
+     "edge": 6,
+     "mat": "well"
+    },
+    "l2": {
+     "type": "key",
+     "x": 102.5,
+     "y": 28,
+     "w": 64,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "L2",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "l": {
+     "type": "key",
+     "x": 174.5,
+     "y": 28,
+     "w": 64,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "L1",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "r": {
+     "type": "key",
+     "x": 669.5,
+     "y": 28,
+     "w": 64,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "R1",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "r2": {
+     "type": "key",
+     "x": 741.5,
+     "y": 28,
+     "w": 64,
+     "h": 18,
+     "rad": 8,
+     "mat": "shoulder",
+     "onkey": "R2",
+     "onkeySm": 1,
+     "ht": 1.4
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 138.5,
+     "y": 146,
+     "s": 100,
+     "mat": "dpad",
+     "arrows": 0.45,
+     "split": 1
+    },
+    "x": {
+     "type": "btn",
+     "x": 705.5,
+     "y": 104,
+     "s": 40,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "△",
+     "glyph": 1,
+     "keyInk": "#2e9a6a"
+    },
+    "y": {
+     "type": "btn",
+     "x": 663.5,
+     "y": 146,
+     "s": 40,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "□",
+     "glyph": 1,
+     "keyInk": "#d0628e"
+    },
+    "a": {
+     "type": "btn",
+     "x": 747.5,
+     "y": 146,
+     "s": 40,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "○",
+     "glyph": 1,
+     "keyInk": "#d2423e"
+    },
+    "b": {
+     "type": "btn",
+     "x": 705.5,
+     "y": 188,
+     "s": 40,
+     "mat": "face",
+     "dome": 2.4,
+     "onkey": "✕",
+     "glyph": 1,
+     "keyInk": "#3a6fc8"
+    },
+    "stick": {
+     "type": "stick",
+     "x": 168.5,
+     "y": 286,
+     "s": 46,
+     "R": 34,
+     "mat": "stick"
+    },
+    "stick2": {
+     "type": "stick",
+     "x": 675.5,
+     "y": 286,
+     "s": 46,
+     "R": 34,
+     "mat": "stick"
+    },
+    "select": {
+     "type": "key",
+     "x": 92.5,
+     "y": 352,
+     "w": 28,
+     "h": 10,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "above"
+    },
+    "start": {
+     "type": "key",
+     "x": 751.5,
+     "y": 352,
+     "w": 28,
+     "h": 10,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "above"
+    },
+    "menu": {
+     "type": "key",
+     "x": 108.5,
+     "y": 72,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "brand": {
+     "type": "brand",
+     "x": 735.5,
+     "y": 72,
+     "align": "center",
+     "small": 1
+    }
+   }
+  }
+ }
+}

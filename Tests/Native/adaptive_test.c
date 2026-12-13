@@ -118,9 +118,15 @@ static gboolean check(gpointer unused) {
     if (phase==0) {
         configure_size(window,sizes[size][0],sizes[size][1]);
         LumaModeSwitch *modes=find_modes(GTK_WIDGET(window));
-        assert(modes);
-        luma_mode_switch_set_current(modes,views[view]);
-        g_signal_emit_by_name(modes,"changed",views[view]);
+        if (modes) {
+            luma_mode_switch_set_current(modes,views[view]);
+            g_signal_emit_by_name(modes,"changed",views[view]);
+        } else {
+            /* At phone widths the views are the bar's View panel, one action. */
+            GtkApplication *app=gtk_window_get_application(GTK_WINDOW(window));
+            assert(app);
+            g_action_group_activate_action(G_ACTION_GROUP(app),"openemu-view",g_variant_new_string(views[view]));
+        }
         phase=1;
     } else if (phase++ < 3) {
         /* Allow remapping, drawer transitions and native width watches to settle. */

@@ -544,10 +544,14 @@ fn prepare_game(
     }) else {
         if saved.is_some() {
             return Err(invalid(
-                "The emulator core that created this saved session is not installed.",
+                "The emulator core that created this saved session isn't in this copy of OpenLator.",
             ));
         }
-        return problem(Problem::NoCore, None, &rom);
+        return problem(
+            Problem::NoCore(launch::unavailable(&game.system_id)),
+            None,
+            &rom,
+        );
     };
     let missing = launch::missing_tracks(&rom.file_path)?;
     if !missing.is_empty() {
@@ -564,7 +568,8 @@ fn prepare_game(
     if let Some(reason) = launch::dump_problem(&game.system_id, &rom.file_name, &header) {
         return problem(Problem::NotAGame { reason }, Some(&core), &rom);
     }
-    let requirements = BiosRequirement::bundled()?;
+    let mut requirements = BiosRequirement::bundled()?;
+    requirements.retain(|r| core.uses_system_file(&r.system_id, &r.file_name));
     if let Some(found) = launch::system_file_problem(
         &requirements,
         &game.system_id,
@@ -667,7 +672,11 @@ fn execute(
                     |row| row.get(0),
                 )
                 .optional()?;
+            // A game whose art was not found recently waits its turn (no network).
             let issue = game.as_ref().and_then(|id| {
+                if !crate::metadata::artwork::due(paths, id) {
+                    return Some("Cover art was looked for recently.".into());
+                }
                 crate::metadata::artwork::update(library, paths, id, cancel)
                     .err()
                     .map(|error| error.to_string())

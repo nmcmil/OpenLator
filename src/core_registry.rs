@@ -23,6 +23,9 @@ pub struct CoreManifest {
     /// What the core needs of each system's files in bios.json; absent is optional.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub system_files: BTreeMap<String, crate::domain::SystemFileRule>,
+    /// The only bios.json files of a system the core reads; absent means all of them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub system_file_names: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -82,6 +85,13 @@ impl InstalledCore {
             .get(system)
             .copied()
             .unwrap_or_default()
+    }
+    /// Whether the core reads `file_name` for `system` (FreeIntv: not the ECS ROM).
+    pub fn uses_system_file(&self, system: &str, file_name: &str) -> bool {
+        self.manifest
+            .system_file_names
+            .get(system)
+            .is_none_or(|names| names.iter().any(|name| name == file_name))
     }
     /// A free stand-in for `file_name` the bundle ships (system/<file>), used until the
     /// person installs the real file.
@@ -176,6 +186,7 @@ mod tests {
             project_url: None,
             requires_engine: None,
             system_files: BTreeMap::new(),
+            system_file_names: BTreeMap::new(),
         };
         std::fs::write(
             path.join("core.json"),

@@ -1,0 +1,246 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "gg",
+ "name": "Game Gear",
+ "systems": [
+  "gamegear"
+ ],
+ "wordmark": "COLOR",
+ "print": "#a9a9b0",
+ "homeIndicator": "light",
+ "screen": {
+  "width": 160,
+  "height": 144,
+  "portraitScale": 2,
+  "landscapeScale": 2,
+  "dual": false,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#202022",
+   "finish": "matte"
+  },
+  "bezel": {
+   "color": "#111113",
+   "finish": "gloss"
+  },
+  "disc": {
+   "color": "#262629",
+   "finish": "satin"
+  },
+  "btn": {
+   "color": "#2c2c31",
+   "finish": "satin"
+  },
+  "blue": {
+   "color": "#3550b4",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#2a2a2e",
+   "finish": "rubber"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 17,
+     "y": 62,
+     "w": 356,
+     "h": 336,
+     "r": [
+      16,
+      16,
+      16,
+      16
+     ],
+     "lcd": {
+      "x": 18,
+      "y": 20
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "brand",
+    "menu",
+    "dpad",
+    "b",
+    "a",
+    "start",
+    "speaker"
+   ],
+   "parts": {
+    "brand": {
+     "type": "brand",
+     "x": 28,
+     "y": 422,
+     "align": "left",
+     "small": 1
+    },
+    "menu": {
+     "type": "key",
+     "x": 349,
+     "y": 422,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "dpad": {
+     "type": "disc",
+     "x": 87,
+     "y": 586.4,
+     "s": 118,
+     "mat": "disc"
+    },
+    "b": {
+     "type": "btn",
+     "x": 262,
+     "y": 600.4,
+     "s": 56,
+     "mat": "btn",
+     "dome": 2.8,
+     "letter": "1",
+     "letterAt": "under"
+    },
+    "a": {
+     "type": "btn",
+     "x": 334,
+     "y": 572.4,
+     "s": 56,
+     "mat": "btn",
+     "dome": 2.8,
+     "letter": "2",
+     "letterAt": "under"
+    },
+    "start": {
+     "type": "key",
+     "x": 334,
+     "y": 490.4,
+     "w": 18,
+     "h": 18,
+     "rad": 9,
+     "mat": "blue",
+     "label": "START",
+     "labelAt": "left"
+    },
+    "speaker": {
+     "type": "speaker",
+     "x": 87,
+     "y": 736.4,
+     "r": 0,
+     "n": 5
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 244,
+     "y": 29,
+     "w": 356,
+     "h": 326,
+     "r": [
+      16,
+      16,
+      16,
+      16
+     ],
+     "lcd": {
+      "x": 18,
+      "y": 16
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "menu",
+    "brand",
+    "dpad",
+    "b",
+    "a",
+    "start",
+    "speaker"
+   ],
+   "parts": {
+    "menu": {
+     "type": "key",
+     "x": 165.5,
+     "y": 44,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "brand": {
+     "type": "brand",
+     "x": 692.5,
+     "y": 44,
+     "align": "center",
+     "small": 1
+    },
+    "dpad": {
+     "type": "disc",
+     "x": 151.5,
+     "y": 200,
+     "s": 112,
+     "mat": "disc"
+    },
+    "b": {
+     "type": "btn",
+     "x": 660.5,
+     "y": 212,
+     "s": 52,
+     "mat": "btn",
+     "dome": 2.8,
+     "letter": "1",
+     "letterAt": "under"
+    },
+    "a": {
+     "type": "btn",
+     "x": 724.5,
+     "y": 188,
+     "s": 52,
+     "mat": "btn",
+     "dome": 2.8,
+     "letter": "2",
+     "letterAt": "under"
+    },
+    "start": {
+     "type": "key",
+     "x": 726.5,
+     "y": 102,
+     "w": 18,
+     "h": 18,
+     "rad": 9,
+     "mat": "blue",
+     "label": "START",
+     "labelAt": "left"
+    },
+    "speaker": {
+     "type": "speaker",
+     "x": 151.5,
+     "y": 332,
+     "r": 0,
+     "n": 4
+    }
+   }
+  }
+ }
+}

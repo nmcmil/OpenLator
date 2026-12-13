@@ -1,0 +1,65 @@
+--- a/libretro.c
++++ b/libretro.c
+@@ -17,17 +17,10 @@
+ 
+ retro_log_printf_t log_cb;
+ 
+-#define STANDARD_BIOS
+-
+-#ifdef STANDARD_BIOS
+-#include "bios/system.h"
+-#else
+-#ifdef FAST_BIOS
+-#include "bios/fast.h"
+-#else
+-#include "bios/skip.h"
+-#endif
+-#endif
++/* The Vectrex system ROM is not built in: retro_load_game reads it from the
++ * frontend's system directory (vectrex.bin, 8 KiB). */
++static unsigned char bios_data[8192];
++static unsigned int bios_data_size = sizeof(bios_data);
+ 
+ static int WIDTH    = 330;
+ static int HEIGHT   = 410;
+@@ -662,6 +655,31 @@
+ 
+ static unsigned char cart[65536];
+ 
++static bool load_system_rom(void)
++{
++   const char *dir = NULL;
++   char path[4096];
++   size_t got = 0;
++   FILE *file;
++
++   if (!environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &dir) || !dir)
++      return false;
++   snprintf(path, sizeof(path), "%s/vectrex.bin", dir);
++   file = fopen(path, "rb");
++   if (file)
++   {
++      got = fread(bios_data, 1, sizeof(bios_data), file);
++      fclose(file);
++   }
++   if (got != sizeof(bios_data))
++   {
++      if (log_cb)
++         log_cb(RETRO_LOG_ERROR, "Vectrex system ROM missing or short: %s\n", path);
++      return false;
++   }
++   return true;
++}
++
+ bool retro_load_game(const struct retro_game_info *info)
+ {
+    size_t cart_sz;
+@@ -734,6 +752,8 @@
+    memset(framebuffer, 0, sizeof(framebuffer));
+ 
+    /* start with a fresh BIOS copy */
++   if (!load_system_rom())
++      return false;
+    memcpy(rom, bios_data, bios_data_size);
+ 
+    /* just memcpy buffer, ROMs are so tiny on Vectrex */

@@ -51,6 +51,29 @@ pub fn download_with_timeout(
         None,
     )
 }
+/// As download_with_timeout, trusting a private certificate authority when given
+/// (the loopback test fixture).
+pub(crate) fn download_trusting(
+    url: &str,
+    destination: &Path,
+    maximum: u64,
+    timeout: std::time::Duration,
+    cancellation: &Cancellation,
+    certificate_authorities: Option<&Path>,
+) -> Result<()> {
+    let milliseconds = timeout.as_millis();
+    if milliseconds == 0 || milliseconds > 45000 {
+        return Err(invalid("Invalid download timeout."));
+    }
+    download_config(
+        url,
+        destination,
+        maximum,
+        milliseconds as u32,
+        cancellation,
+        certificate_authorities,
+    )
+}
 fn download_config(
     url: &str,
     destination: &Path,

@@ -4,12 +4,15 @@
 #endif
 
 #include "openlator_ui.h"
+#include "openlator_tv.h"
 #include "openemu_touch_controls.h"
 #include "openemu_frame_mailbox.h"
 #include "openemu_artwork.h"
 #include "openemu_cover_flow.h"
 #include "openemu_window_shape.h"
 #include "openemu_scroll_fade.h"
+#include "openemu_skin_view.h"
+#include "openemu_skin_editor.h"
 
 #include <adwaita.h>
 #include <glib-unix.h>
@@ -155,6 +158,22 @@ struct OELinuxUI {
     LumaSidebarToggle *sidebar_toggle;
     LumaModeSwitch *section_modes;
     LumaModeSwitch *view_modes;
+    /* Phone: the one view control (top right) and its chooser. */
+    gboolean library_phone_tier;
+    guint library_bar_refresh_id;
+    /* Save: the request waits for the new list of states; then "Saved" shows in
+     * the bar with the snapshot's picture for a moment. */
+    gboolean save_pending;
+    GdkTexture *save_thumbnail;
+    guint save_feedback_id;
+    /* Phone player: the in-game bar tucks into a handle while playing. */
+    GtkWidget *hud_handle;
+    GtkEventController *stage_claimer; /* weak: owned by the stage page */
+    uintptr_t edge_swipe_sequence;
+    double edge_swipe_y;
+    gboolean edge_swipe_active;
+    /* The phone shell closed the window (the app switcher): save and quit, no question. */
+    gboolean shell_closing;
     GHashTable *navigation_rows; /* keys owned; rows borrowed from the sidebar */
     char *navigation_signature;
     OELinuxUILibrarySelectionKind library_selection_kind;
@@ -163,6 +182,24 @@ struct OELinuxUI {
     char *touch_system;
     guint64 touch_generation;
     gboolean touch_mode;
+    /* Phone skins: the skin view (ours, ref'd) inside the game page's surface; on a
+     * phone the game page itself is the stage over the library window's content. */
+    GtkWidget *skin_view;
+    GtkWidget *game_overlay;
+    GtkWidget *game_viewport;
+    GtkWidget *stage_overlay;
+    GtkWidget *stage;
+    gboolean stage_shown;
+    gboolean skin_set;
+    gboolean skin_clear_pending;
+    guint64 skin_generation;
+    graphene_rect_t morph_source;
+    gboolean morph_has_source;
+    GdkTexture *morph_cover;
+    LumaBarItem *bar_items[7];
+    GtkWidget *player_skin_panel;
+    GtkWidget *skin_editor_window;
+    GtkWidget *skin_editor;
     guint sort_mode;
     GtkAdjustment *page_adjustments[3];
     gboolean more_available;
@@ -256,6 +293,7 @@ struct OELinuxUI {
     GtkWidget *toast_overlay;
     GtkWidget *player_toast_overlay;
     GWeakRef busy_toast;
+    guint busy_toast_source;
     GtkWidget *player_hud;
     LumaActionCenter *player_actions;
     GtkWidget *player_pause_button;
@@ -306,6 +344,13 @@ struct OELinuxUI {
 
     OEFrameMailbox *frames;
 
+    /* TV posture: the TV stage (openlator_tv.c), the window's context it follows, the overlay it
+     * lies in, and the game picture's look from its Shader row. */
+    OETv *tv;
+    LumaContext *tv_context;
+    GtkWidget *tv_overlay;
+    int tv_look;
+
     GLuint gl_program;
     GLuint gl_vertex_array;
     GLuint gl_vertex_buffer;
@@ -315,6 +360,11 @@ struct OELinuxUI {
     double texture_aspect;
     gboolean texture_has_frame;
 };
+
+static void oe_tv_sync_systems(OELinuxUI *ui);
+static void oe_tv_sync_games(OELinuxUI *ui);
+static void oe_tv_sync_controls(OELinuxUI *ui);
+static void oe_linux_ui_request_more(OELinuxUI *ui);
 
 typedef enum OEUICommandKind {
     OE_UI_COMMAND_PRESENT,
@@ -391,6 +441,38 @@ static gint oe_linux_ui_compare_games(gconstpointer, gconstpointer, gpointer);
 static void oe_linux_ui_sort_action(GSimpleAction *, GVariant *, gpointer);
 static void oe_linux_ui_refresh_controls(OELinuxUI *ui);
 static void oe_linux_ui_refresh_touch(OELinuxUI *ui);
+static const char *oe_view_icon(const char *key);
+static GtkWidget *oe_library_view_panel(LumaBarItem *item, gpointer data);
+static GtkWidget *oe_library_browse_panel(LumaBarItem *item, gpointer data);
+static void oe_action_view(GSimpleAction *action, GVariant *parameter, gpointer data);
+static void oe_library_size_step(GtkButton *button,gpointer data);
+/* Phones and touch input open a game with one tap. */
+static gboolean oe_single_tap(OELinuxUI *ui) {return ui->touch_mode || ui->fullscreen_mobile;}
+/* The phone layout of the Luma rules: a short action bar, view choices off it. */
+static gboolean oe_phone_layout(OELinuxUI *ui) {return ui->fullscreen_mobile || ui->library_phone_tier;}
+static gboolean oe_skin_active(OELinuxUI *ui);
+static void oe_game_take_focus(OELinuxUI *ui);
+static void oe_game_pressed(GtkGestureClick *gesture, int presses, double x, double y, gpointer data);
+static void oe_player_show_bar(OELinuxUI *ui);
+static void oe_player_saved_feedback(OELinuxUI *ui, const char *name);
+static void oe_player_bar_notice(OELinuxUI *ui, const char *icon, const char *text, const char *emphasis, GdkTexture *picture);
+static void oe_player_hud_shown(OELinuxUI *ui, gboolean shown);
+static void oe_linux_ui_player_reveal_hud(OELinuxUI *ui);
+static gboolean oe_same_save_states(GPtrArray *a, GPtrArray *b) {
+    if (a->len != b->len) return FALSE;
+    for (guint i = 0; i < a->len; i++)
+        if (g_strcmp0(((OESaveStateCopy *)g_ptr_array_index(a, i))->identifier, ((OESaveStateCopy *)g_ptr_array_index(b, i))->identifier) != 0) return FALSE;
+    return TRUE;
+}
+static GtkWidget *oe_find_labelled(GtkWidget *widget, const char *text);
+static void oe_skin_apply_mode(OELinuxUI *ui);
+static GtkWidget *oe_skin_ensure_view(OELinuxUI *ui);
+static void oe_player_skin_row(GtkButton *row, gpointer data);
+static GtkWidget *oe_player_skin_panel(LumaBarItem *item, gpointer data);
+static GtkWidget *oe_player_host(OELinuxUI *ui);
+static gboolean oe_is_player_window(OELinuxUI *ui, GtkWindow *window);
+static void oe_stage_show(OELinuxUI *ui);
+static void oe_stage_hide(OELinuxUI *ui);
 
 static void oe_linux_ui_refresh_settings_page(OELinuxUI *ui,const char *name);
 static void oe_linux_ui_preference_changed(GObject *,GParamSpec *,gpointer);
@@ -444,6 +526,7 @@ static void oe_linux_ui_action_game(GSimpleAction *action, GVariant *parameter, 
 static void oe_linux_ui_action_game_details(GSimpleAction *action, GVariant *parameter, gpointer user_data);
 static void oe_linux_ui_apply_page(OELinuxUI *ui, gboolean game, const char *title);
 static void oe_linux_ui_apply_status(OELinuxUI *ui, const char *message, gboolean busy);
+static void oe_bar_grown_changed(LumaActionCenter *bar, const char *key, gpointer data);
 static void oe_linux_ui_apply_error(OELinuxUI *ui, const char *message);
 static gboolean oe_linux_ui_queue_render(gpointer user_data);
 static void oe_linux_ui_update_poll_callback(OELinuxUI *ui);
@@ -628,6 +711,11 @@ static void oe_linux_ui_clear_widget_pointers(OELinuxUI *ui) {
 
     ui->player_screenshot_button = NULL;
     ui->touch_controls = NULL;
+    ui->game_overlay = NULL;
+    ui->game_viewport = NULL;
+    ui->stage_overlay = NULL;
+    ui->stage = NULL;
+    ui->stage_shown = FALSE;
 }
 
 static void oe_linux_ui_window_finalized(gpointer data, GObject *former_window) {
@@ -641,6 +729,8 @@ static void oe_linux_ui_window_finalized(gpointer data, GObject *former_window) 
 
 static void oe_linux_ui_finalize(OELinuxUI *ui) {
     oe_linux_ui_stop_dispatch(ui);
+    g_clear_pointer(&ui->tv, oe_tv_free);
+    g_clear_object(&ui->tv_context);
     g_clear_handle_id(&ui->size_anchor_session, g_source_remove);
     if (ui->poll_source != NULL) {
         g_source_destroy(ui->poll_source);
@@ -651,6 +741,10 @@ static void oe_linux_ui_finalize(OELinuxUI *ui) {
         g_source_remove(ui->player_hud_hide_source_id);
         ui->player_hud_hide_source_id = 0;
     }
+    g_clear_handle_id(&ui->library_bar_refresh_id, g_source_remove);
+    g_clear_handle_id(&ui->save_feedback_id, g_source_remove);
+    g_clear_handle_id(&ui->busy_toast_source, g_source_remove);
+    g_clear_object(&ui->save_thumbnail);
     if (ui->settings_window != NULL) {
         gtk_window_destroy(ui->settings_window);
         ui->settings_window = NULL;
@@ -695,6 +789,17 @@ static void oe_linux_ui_finalize(OELinuxUI *ui) {
     }
     g_clear_object(&ui->player_options_panel);
     g_clear_object(&ui->player_audio_panel);
+    g_clear_object(&ui->player_skin_panel);
+    for (guint i = 0; i < G_N_ELEMENTS(ui->bar_items); i++) g_clear_object(&ui->bar_items[i]);
+    if (ui->skin_editor_window != NULL) gtk_window_destroy(GTK_WINDOW(ui->skin_editor_window));
+    ui->skin_editor_window = NULL;
+    ui->skin_editor = NULL;
+    if (ui->skin_view != NULL) {
+        oe_skin_view_set_callbacks(OE_SKIN_VIEW(ui->skin_view), NULL);
+        oe_skin_view_set_skin(OE_SKIN_VIEW(ui->skin_view), NULL, 0);
+    }
+    g_clear_object(&ui->skin_view);
+    g_clear_object(&ui->morph_cover);
     g_clear_object(&ui->application);
     g_clear_object(&ui->systems_model);
     g_clear_object(&ui->collections_model);
@@ -1259,6 +1364,7 @@ int oe_linux_ui_set_games(
         g_ptr_array_sort_with_data(ui->games, oe_linux_ui_compare_games, GUINT_TO_POINTER(ui->sort_mode));
     oe_linux_ui_sync_games(ui);
     g_ptr_array_unref(previous);
+    oe_tv_sync_games(ui);
     return 1;
 }
 
@@ -1280,6 +1386,7 @@ int oe_linux_ui_append_games(OELinuxUI *ui, const OELinuxUIGame *games, size_t c
     g_free(identifiers);
     ui->more_pending = FALSE;
     oe_linux_ui_update_game_count(ui);
+    oe_tv_sync_games(ui);
     return 1;
 }
 void oe_linux_ui_set_paging(OELinuxUI *ui, uint64_t total, int more_available) {
@@ -1288,9 +1395,11 @@ void oe_linux_ui_set_paging(OELinuxUI *ui, uint64_t total, int more_available) {
     ui->more_available = more_available != 0;
     ui->more_pending = FALSE;
     oe_linux_ui_update_game_count(ui);
+    oe_tv_sync_games(ui);
     oe_linux_ui_notify(ui, OE_UI_NOTIFY_MORE);
 }
 void oe_linux_ui_set_sort(OELinuxUI *ui, uint32_t mode) {
+    if (ui != NULL && ui->tv != NULL) oe_tv_set_sort(ui->tv, mode);
     if (ui == NULL || mode > 3 || g_atomic_int_get(&ui->destroying)) return;
     const char *keys[] = {"title","rating","recent","system"};
     ui->sort_mode = mode;
@@ -1308,8 +1417,22 @@ int oe_linux_ui_set_save_states(
     if (copies == NULL) return 0;
     GPtrArray *previous = ui->save_states;
     ui->save_states = copies;
+    oe_tv_set_save_states(ui->tv, items, (guint)count);
     oe_linux_ui_rebuild_save_menu(ui);
-    g_ptr_array_unref(previous);
+    /* A save the player asked for has landed: the newest state names it. */
+    if (ui->save_pending && copies->len > 0 && (previous == NULL || !oe_same_save_states(previous, copies))) {
+        ui->save_pending = FALSE;
+        OESaveStateCopy *newest = g_ptr_array_index(copies, 0);
+        for (guint i = 0; i < copies->len; i++) {
+            OESaveStateCopy *c = g_ptr_array_index(copies, i);
+            gboolean known = FALSE;
+            for (guint j = 0; previous != NULL && j < previous->len; j++)
+                if (g_strcmp0(((OESaveStateCopy *)g_ptr_array_index(previous, j))->identifier, c->identifier) == 0) known = TRUE;
+            if (!known) {newest = c; break;}
+        }
+        oe_player_saved_feedback(ui, newest->name);
+    }
+    if (previous != NULL) g_ptr_array_unref(previous);
     return 1;
 }
 
@@ -1356,6 +1479,7 @@ int oe_linux_ui_set_controls(
     oe_linux_ui_refresh_controls(ui);
     oe_linux_ui_refresh_touch(ui);
     g_ptr_array_unref(previous);
+    oe_tv_sync_controls(ui);
     return 1;
 }
 
@@ -1423,7 +1547,7 @@ void oe_linux_ui_set_preference(
             break;
         case OE_LINUX_UI_PREFERENCE_HUD_AUTO_HIDE:
             ui->hud_auto_hide = value;
-            if (!value && ui->player_actions != NULL) {
+            if (!value && ui->player_actions != NULL && !oe_skin_active(ui)) {
                 if (ui->player_hud_hide_source_id != 0) {
                     g_source_remove(ui->player_hud_hide_source_id);
                     ui->player_hud_hide_source_id = 0;
@@ -1458,6 +1582,7 @@ static void oe_string_list_replace(
 
 static void oe_linux_ui_sync_systems(OELinuxUI *ui) {
     oe_linux_ui_rebuild_navigation(ui);
+    oe_tv_sync_systems(ui);
 }
 
 static void oe_linux_ui_sync_collections(OELinuxUI *ui) {
@@ -1588,7 +1713,39 @@ static void oe_linux_ui_games_selection_changed(GtkSelectionModel *model, guint 
     oe_linux_ui_game_selection_apply(ui, G_OBJECT(model), oe_selection_primary(ui, model));
 }
 
+static GtkWidget *oe_find_artwork(GtkWidget *widget, int depth) {
+    if (widget == NULL || depth > 6) return NULL;
+    GtkWidget *artwork = g_object_get_data(G_OBJECT(widget), "oe-artwork-stack");
+    if (artwork != NULL) return artwork;
+    for (GtkWidget *child = gtk_widget_get_first_child(widget); child; child = gtk_widget_get_next_sibling(child)) {
+        GtkWidget *found = oe_find_artwork(child, depth + 1);
+        if (found) return found;
+    }
+    return NULL;
+}
+/* Remember where the activated cover is, so the skin can grow out of it. */
+static void oe_capture_cover(OELinuxUI *ui) {
+    ui->morph_has_source = FALSE;
+    g_clear_object(&ui->morph_cover);
+    if (ui->stage_overlay == NULL || ui->window == NULL) return;
+    GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(ui->window)), *artwork = NULL;
+    for (GtkWidget *w = focus; w && !artwork; w = gtk_widget_get_parent(w)) artwork = oe_find_artwork(w, 4);
+    graphene_rect_t bounds;
+    if (artwork == NULL || !gtk_widget_get_mapped(artwork) || !gtk_widget_compute_bounds(artwork, ui->stage_overlay, &bounds)) return;
+    ui->morph_source = bounds;
+    ui->morph_has_source = TRUE;
+    GdkPaintable *paintable = gtk_widget_paintable_new(artwork);
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gdk_paintable_snapshot(paintable, snapshot, bounds.size.width, bounds.size.height);
+    GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+    GtkNative *native = gtk_widget_get_native(artwork);
+    if (node != NULL && native != NULL)
+        ui->morph_cover = gsk_renderer_render_texture(gtk_native_get_renderer(native), node, &GRAPHENE_RECT_INIT(0, 0, bounds.size.width, bounds.size.height));
+    if (node) gsk_render_node_unref(node);
+    g_object_unref(paintable);
+}
 static void oe_linux_ui_game_activated_at(OELinuxUI *ui, guint position) {
+    oe_capture_cover(ui);
     OEGameCopy *game = oe_game_at(ui, position);
     if (game != NULL && ui->callbacks.game_activated != NULL) {
         ui->callbacks.game_activated(ui->callbacks.context, game->identifier);
@@ -1986,13 +2143,13 @@ static void oe_linux_ui_add_cores_page(
     adw_preferences_page_set_icon_name(page, "lumaui-cpu-symbolic");
     adw_preferences_group_set_title(group, "Installed Cores");
     adw_preferences_group_set_description(
-        group, "Native Linux core bundles discovered from the OpenLator core search path."
+        group, "Every core is built into OpenLator."
     );
     if (ui->cores->len == 0) {
         AdwActionRow *row = ADW_ACTION_ROW(adw_action_row_new());
         adw_preferences_row_set_title(ADW_PREFERENCES_ROW(row), "No Cores Installed");
         adw_action_row_set_subtitle(
-            row, "Install a supported OpenLator core package to play imported games."
+            row, "OpenLator's built-in cores are missing. Reinstall OpenLator to restore them."
         );
         adw_preferences_group_add(group, GTK_WIDGET(row));
     }
@@ -2643,6 +2800,8 @@ void oe_linux_ui_set_control_binding_label(
     context->capture_control = NULL;
 }
 
+static void oe_skin_command(OELinuxUI *ui, guint command, const char *target, const char *key, const char *text, double x, double y);
+static void oe_settings_edit_skins(OELinuxUI *ui) {oe_skin_command(ui, OE_LINUX_UI_SKIN_EDIT, NULL, NULL, NULL, 0, 0);}
 static void oe_linux_ui_add_controls_page(
     GtkStack *pages,
     OELinuxUI *ui
@@ -2713,6 +2872,20 @@ static void oe_linux_ui_add_controls_page(
     context->player_dropdown = player_row;
     adw_preferences_group_add(selection, GTK_WIDGET(player_row));
     adw_preferences_page_add(page, selection);
+
+    AdwPreferencesGroup *skins_group = ADW_PREFERENCES_GROUP(adw_preferences_group_new());
+    adw_preferences_group_set_title(skins_group, "Touch Skins");
+    adw_preferences_group_set_description(skins_group, "The phone player's console skins. Your changes are kept apart from the built-in skins.");
+    AdwActionRow *skins_row = ADW_ACTION_ROW(adw_action_row_new());
+    adw_preferences_row_set_title(ADW_PREFERENCES_ROW(skins_row), "Skin Editor");
+    adw_action_row_set_subtitle(skins_row, "Move parts, change materials and the house style");
+    GtkWidget *skins_button = luma_text_button_new("Edit…", "square-pen", "plain");
+    gtk_widget_set_valign(skins_button, GTK_ALIGN_CENTER);
+    g_signal_connect_swapped(skins_button, "clicked", G_CALLBACK(oe_settings_edit_skins), ui);
+    adw_action_row_add_suffix(skins_row, skins_button);
+    adw_action_row_set_activatable_widget(skins_row, skins_button);
+    adw_preferences_group_add(skins_group, GTK_WIDGET(skins_row));
+    adw_preferences_page_add(page, skins_group);
 
     AdwPreferencesGroup *controller_group = ADW_PREFERENCES_GROUP(
         adw_preferences_group_new()
@@ -3177,10 +3350,20 @@ static void oe_linux_ui_error_dismissed(GtkButton *button, gpointer user_data) {
     oe_linux_ui_apply_error(user_data, NULL);
 }
 
+static gboolean oe_library_bar_refresh(gpointer data) {
+    OELinuxUI *ui = data;
+    ui->library_bar_refresh_id = 0;
+    const char *section = ui->section_modes ? luma_mode_switch_get_current(ui->section_modes) : NULL;
+    if (ui->library_actions != NULL) oe_library_actions(ui, section == NULL || g_strcmp0(section, "library") == 0);
+    return G_SOURCE_REMOVE;
+}
 static void oe_linux_ui_view_changed(LumaModeSwitch *modes, const char *key, gpointer data) {
     (void)modes;
     OELinuxUI *ui = data;
     oe_linux_ui_apply_view(ui);
+    /* The phone bar's View button shows the view: rebuilt once the picked tile has folded the bar. */
+    if (oe_phone_layout(ui) && ui->library_bar_refresh_id == 0)
+        ui->library_bar_refresh_id = g_idle_add(oe_library_bar_refresh, ui);
     (void)key;
     oe_linux_ui_notify(ui, OE_UI_NOTIFY_MORE);
 }
@@ -4043,7 +4226,7 @@ static void oe_linux_ui_rebuild_sections(OELinuxUI *ui) {
         GtkWidget *flow = gtk_flow_box_new();
         gtk_widget_add_css_class(flow, "game-sections-grid");
         gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(flow), GTK_SELECTION_MULTIPLE);
-        gtk_flow_box_set_activate_on_single_click(GTK_FLOW_BOX(flow), FALSE);
+        gtk_flow_box_set_activate_on_single_click(GTK_FLOW_BOX(flow), oe_single_tap(ui));
         gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(flow), FALSE);
         gtk_flow_box_set_min_children_per_line(GTK_FLOW_BOX(flow), 1);
         gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(flow), 40);
@@ -4339,8 +4522,19 @@ static gboolean oe_gl_create_program(OELinuxUI *ui, GtkGLArea *area) {
         "in vec2 texturePosition;\n"
         "out vec4 fragmentColor;\n"
         "uniform sampler2D frameTexture;\n"
+        "uniform int look;\n"
+        "uniform vec2 source;\n"
         "void main() {\n"
-        "    fragmentColor = texture(frameTexture, texturePosition);\n"
+        "    vec4 color = texture(frameTexture, texturePosition);\n"
+        "    if (look == 2) {\n"
+        "        float line = mod(floor(texturePosition.y * source.y * 2.0), 2.0);\n"
+        "        color.rgb *= mix(1.0, 0.62, line);\n"
+        "        color.rgb *= 1.0 - 0.55 * smoothstep(0.3, 0.75, length(texturePosition - vec2(0.5)));\n"
+        "    } else if (look == 3) {\n"
+        "        vec2 cell = fract(texturePosition * source);\n"
+        "        color.rgb *= (cell.x < 0.2 || cell.y < 0.2) ? 0.72 : 1.0;\n"
+        "    }\n"
+        "    fragmentColor = color;\n"
         "}\n";
     static const GLfloat vertices[] = {
         -1.0f, -1.0f, 0.0f, 1.0f,
@@ -4865,6 +5059,16 @@ static gboolean oe_gl_area_rendered(
     glUseProgram(ui->gl_program);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, ui->gl_texture);
+    {
+        /* the TV's Shader row: original pixels, smoothed, CRT lines, a handheld's LCD grid */
+        const GLint look = glGetUniformLocation(ui->gl_program, "look");
+        const GLint source = glGetUniformLocation(ui->gl_program, "source");
+        const GLint filter = ui->tv_look == OE_TV_LOOK_SMOOTH ? GL_LINEAR : GL_NEAREST;
+        if (look >= 0) glUniform1i(look, ui->tv_look);
+        if (source >= 0) glUniform2f(source, (GLfloat)ui->texture_width, (GLfloat)ui->texture_height);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+    }
     glBindVertexArray(ui->gl_vertex_array);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindVertexArray(0);
@@ -4889,6 +5093,16 @@ static gboolean oe_linux_ui_queue_render(gpointer user_data) {
         } else if (clear_requested) {
             gtk_widget_set_visible(ui->frame_placeholder, TRUE);
         }
+    }
+    if (oe_skin_active(ui) && ui->stage_shown) {
+        /* The skin draws the frame inside its screens; the GL area is hidden. */
+        OEFrameImage frame = {0};
+        int cleared = 0;
+        if (oe_frame_mailbox_acquire(ui->frames, &frame, &cleared)) {
+            oe_skin_view_set_frame(OE_SKIN_VIEW(ui->skin_view), frame.pixels, frame.width, frame.height, (size_t)frame.width * 4);
+            oe_frame_mailbox_release(ui->frames, &frame);
+        } else if (cleared) oe_skin_view_set_frame(OE_SKIN_VIEW(ui->skin_view), NULL, 0, 0, 0);
+        return G_SOURCE_REMOVE;
     }
     if (ui->gl_area != NULL) {
         gtk_gl_area_queue_render(ui->gl_area);
@@ -4963,8 +5177,22 @@ static const char *oe_linux_ui_css =
     "listview.game-list.navigation-sidebar > row { padding: 7px 11px; margin: 1px 10px; border-radius: 8px; }\n"
     ".game-list-row { min-height: 40px; }\n"
     ".game-surface { background: black; }\n"
+    /* Phone skins: the stage is the whole window; the skin goes edge to edge. */
+    ".oe-stage { background: transparent; }\n"
+    ".luma-island.oe-skin-active { border-radius: 0; border: none; box-shadow: none; margin: 0; padding: 0; background: transparent; }\n"
+    ".luma-island.oe-skin-active .game-surface { background: transparent; }\n"
+    ".oe-skin-drawer { border-radius: 16px 16px 0 0; box-shadow: 0 -1px 0 alpha(currentColor, .08), 0 -8px 24px -12px alpha(black, .35); }\n"
     ".oe-hud { transition: opacity 160ms ease-out; }\n"
     ".oe-hud.oe-hud-hidden { opacity: 0; }\n"
+    /* Over a skin the bar slides down and shrinks into the handle (the kit's short
+     * 160 ms fade, a 32 px travel); reduced motion keeps only the fade. */
+    ".oe-hud.oe-hud-tuck { transition: opacity 160ms ease-out, transform 160ms ease-out; }\n"
+    ".oe-hud.oe-hud-tuck.oe-hud-hidden { transform: translateY(32px) scale(0.9); }\n"
+    ".oe-hud.oe-hud-tuck.oe-reduced-motion { transition: opacity 120ms linear; }\n"
+    ".oe-hud.oe-hud-tuck.oe-reduced-motion.oe-hud-hidden { transform: none; }\n"
+    ".oe-hud-handle { min-width: 72px; min-height: 22px; padding: 0; background: none; box-shadow: none; border: none; }\n"
+    ".oe-save-thumb { border-radius: 8px; margin: 4px; }\n"
+    ".oe-hud-handle > * { min-width: 40px; min-height: 5px; border-radius: 3px; background: alpha(currentColor, .45); }\n"
     /* Fullscreen: the game edge to edge on black, no gutter or island corners. */
     "window.openemu-player.openemu-fullscreen, window.openemu-player.openemu-fullscreen .luma-window-body {"
     " padding: 0; margin: 0; background: black; border-radius: 0; }\n"
@@ -5228,7 +5456,15 @@ static void oe_linux_ui_adapt_library(GObject *watch, GParamSpec *property, gpoi
     (void)property;
     OELinuxUI *ui = data;
     LumaTier tier = luma_width_watch_get_tier(LUMA_WIDTH_WATCH(watch));
-    (void)tier;
+    const gboolean phone = tier == LUMA_TIER_PHONE;
+    if (phone != ui->library_phone_tier) {
+        ui->library_phone_tier = phone;
+        if (ui->library_actions != NULL) {
+            g_clear_pointer(&ui->library_bar_key, g_free);
+            const char *section = ui->section_modes ? luma_mode_switch_get_current(ui->section_modes) : NULL;
+            oe_library_actions(ui, section == NULL || g_strcmp0(section, "library") == 0);
+        }
+    }
     oe_linux_ui_update_flow_stage(ui,ui->flow_selection ? gtk_single_selection_get_selected(ui->flow_selection) : GTK_INVALID_LIST_POSITION);
 }
 
@@ -5270,6 +5506,7 @@ int oe_linux_ui_set_saved_sessions(OELinuxUI *ui,const OELinuxUISavedSession *it
         GtkWidget *picture;GtkWidget *art=oe_artwork_stack_new(96,64,&picture);g_object_set_data(G_OBJECT(art),"oe-saved-preview",GINT_TO_POINTER(1));g_object_set_data(G_OBJECT(art),"oe-sheen-off",GINT_TO_POINTER(1));oe_artwork_stack_bind(art,items[i].preview_path,items[i].title,NULL);luma_navigation_row_set_lead(LUMA_NAVIGATION_ROW(row),art);
         g_object_set_data_full(G_OBJECT(row),"oe-save-id",g_strdup(items[i].identifier),g_free);gtk_list_box_append(ui->saved_sessions_list,row);
     }
+    oe_tv_set_saved_sessions(ui->tv,items,(guint)count,offset>0,total);
     ui->saved_count=offset+count;gtk_widget_set_visible(ui->saved_more,ui->saved_count<total);gtk_widget_set_sensitive(ui->saved_more,TRUE);gtk_stack_set_visible_child_name(ui->saved_sessions_stack,ui->saved_count ? "saved" : "empty");return 1;
 }
 
@@ -5349,6 +5586,7 @@ int oe_linux_ui_set_screenshots(OELinuxUI *ui,const OELinuxUIScreenshot *items,s
            !g_utf8_validate(items[i].identifier,-1,NULL) || !g_utf8_validate(items[i].title,-1,NULL) ||
            !g_utf8_validate(items[i].description,-1,NULL))return 0;
     if(offset==0)gtk_flow_box_remove_all(ui->screenshots_box);
+    oe_tv_set_screenshots(ui->tv,items,(guint)count,offset>0,total);
     for(size_t i=0;i<count;i++) {
         GtkWidget *child=gtk_flow_box_child_new();
         gtk_flow_box_child_set_child(GTK_FLOW_BOX_CHILD(child),oe_screenshot_tile(&items[i]));
@@ -5466,7 +5704,9 @@ static GtkWidget *oe_linux_ui_build_library(OELinuxUI *ui) {
     gtk_grid_view_set_enable_rubberband(ui->grid_view, TRUE);
     gtk_grid_view_set_min_columns(ui->grid_view, 1);
     gtk_grid_view_set_max_columns(ui->grid_view, 14);
-    gtk_grid_view_set_single_click_activate(ui->grid_view, FALSE);
+    /* Touch: a tap opens the game; long-press keeps the context menu. A mouse
+     * selects, then double-clicks. */
+    gtk_grid_view_set_single_click_activate(ui->grid_view, oe_single_tap(ui));
     g_signal_connect(grid, "activate", G_CALLBACK(oe_linux_ui_grid_activated), ui);
     GtkWidget *grid_scroller = gtk_scrolled_window_new();
     ui->page_adjustments[0] = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(grid_scroller));
@@ -5504,6 +5744,7 @@ static GtkWidget *oe_linux_ui_build_library(OELinuxUI *ui) {
     };
     GtkWidget *flow = oe_cover_flow_new(ui->flow_selection, &flow_callbacks, ui);
     oe_cover_flow_set_size(OE_COVER_FLOW(flow), ui->grid_item_width);
+    oe_cover_flow_set_single_tap(OE_COVER_FLOW(flow), oe_single_tap(ui));
     ui->page_adjustments[2] = oe_cover_flow_get_adjustment(OE_COVER_FLOW(flow));
     g_signal_connect(ui->page_adjustments[2], "changed", G_CALLBACK(oe_linux_ui_more_changed), ui);
     g_signal_connect(ui->page_adjustments[2], "value-changed", G_CALLBACK(oe_linux_ui_more_changed), ui);
@@ -5521,7 +5762,7 @@ static GtkWidget *oe_linux_ui_build_library(OELinuxUI *ui) {
     /* The shared inset list: rounded rows and the kit's neutral selection. */
     gtk_widget_add_css_class(list, "navigation-sidebar");
     gtk_list_view_set_show_separators(ui->list_view, FALSE);
-    gtk_list_view_set_single_click_activate(ui->list_view, FALSE);
+    gtk_list_view_set_single_click_activate(ui->list_view, oe_single_tap(ui));
     g_signal_connect(list, "activate", G_CALLBACK(oe_linux_ui_list_activated), ui);
     GtkWidget *list_scroller = gtk_scrolled_window_new();
     ui->page_adjustments[1] = gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(list_scroller));
@@ -5604,19 +5845,82 @@ static GtkWidget *oe_linux_ui_build_library(OELinuxUI *ui) {
     return host;
 }
 
+/* ---------- Phone: one view control ---------- */
+/* One View button in the bar; pressing it grows the bar in place into the three
+ * views (the kit's tiles, the chosen one raised) and the cover-size slider. */
+static const char *oe_view_icon(const char *key) {
+    return g_strcmp0(key, "list") == 0 ? "list" : g_strcmp0(key, "flow") == 0 ? "openemu-cover-flow-symbolic" : "grid-2x2";
+}
+static void oe_action_view(GSimpleAction *action, GVariant *parameter, gpointer data) {
+    (void)action;
+    OELinuxUI *ui = data;
+    const char *key = g_variant_get_string(parameter, NULL);
+    if (ui->view_modes == NULL || g_strcmp0(key, luma_mode_switch_get_current(ui->view_modes)) == 0) return;
+    luma_mode_switch_set_current(ui->view_modes, key);
+    g_signal_emit_by_name(ui->view_modes, "changed", key);
+}
+static GtkWidget *oe_library_view_panel(LumaBarItem *item, gpointer data) {
+    (void)item;
+    OELinuxUI *ui = data;
+    const char *current = ui->view_modes ? luma_mode_switch_get_current(ui->view_modes) : "grid";
+    GtkWidget *panel = luma_bar_panel_new("View");
+    GtkWidget *tiles = luma_bar_tiles_new(3, TRUE, FALSE);
+    const char *keys[] = {"grid", "flow", "list"}, *labels[] = {"Grid", "Cover Flow", "List"};
+    for (guint i = 0; i < G_N_ELEMENTS(keys); i++) {
+        char *action = g_strdup_printf("app.openemu-view::%s", keys[i]);
+        luma_bar_tiles_add(tiles, oe_view_icon(keys[i]), labels[i], action, g_strcmp0(current, keys[i]) == 0, FALSE);
+        g_free(action);
+    }
+    gtk_box_append(GTK_BOX(panel), tiles);
+    GtkWidget *size = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    GtkWidget *smaller = luma_icon_button_new("zoom-out", "Smaller covers"), *larger = luma_icon_button_new("zoom-in", "Larger covers");
+    g_object_set_data(G_OBJECT(smaller), "oe-step", GINT_TO_POINTER(-24));
+    g_object_set_data(G_OBJECT(larger), "oe-step", GINT_TO_POINTER(24));
+    g_signal_connect(smaller, "clicked", G_CALLBACK(oe_library_size_step), ui);
+    g_signal_connect(larger, "clicked", G_CALLBACK(oe_library_size_step), ui);
+    GtkWidget *scale = gtk_scale_new(GTK_ORIENTATION_HORIZONTAL, gtk_range_get_adjustment(GTK_RANGE(ui->zoom_scale)));
+    gtk_scale_set_draw_value(GTK_SCALE(scale), FALSE);
+    gtk_widget_set_hexpand(scale, TRUE);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(scale), GTK_ACCESSIBLE_PROPERTY_LABEL, "Cover size", -1);
+    gtk_widget_set_margin_start(size, 12); gtk_widget_set_margin_end(size, 12);
+    gtk_widget_set_margin_top(size, 8); gtk_widget_set_margin_bottom(size, 12);
+    gtk_box_append(GTK_BOX(size), smaller); gtk_box_append(GTK_BOX(size), scale); gtk_box_append(GTK_BOX(size), larger);
+    gtk_box_append(GTK_BOX(panel), size);
+    return panel;
+}
+/* The Library picker as the bar growing in place (a floating menu did nothing
+ * under touch on the phone). */
+static GtkWidget *oe_library_browse_panel(LumaBarItem *item, gpointer data) {
+    (void)item;
+    OELinuxUI *ui = data;
+    const char *keys[] = {"library", "states", "screenshots", "homebrew"};
+    const char *names[] = {"Library", "Save states", "Screenshots", "Homebrew"};
+    const char *icons[] = {"library", "openemu-save-symbolic", "camera", "package"};
+    const char *current = ui->section_modes ? luma_mode_switch_get_current(ui->section_modes) : "library";
+    GtkWidget *panel = luma_bar_panel_new("Browse");
+    for (guint i = 0; i < G_N_ELEMENTS(keys); i++) {
+        char *action = g_strdup_printf("app.openemu-section::%s", keys[i]);
+        GtkWidget *row = luma_bar_panel_add_row(panel, icons[i], names[i], action, FALSE);
+        luma_bar_panel_row_set_state(row, FALSE, g_strcmp0(current, keys[i]) == 0);
+        g_free(action);
+    }
+    return panel;
+}
+
 static void oe_linux_ui_player_stop_now(OELinuxUI *ui) {
     if (!ui->showing_game) return;
     if (ui->callbacks.game_closed != NULL)
         ui->callbacks.game_closed(ui->callbacks.context);
     if (ui->player_window != NULL)
         gtk_widget_set_visible(GTK_WIDGET(ui->player_window), FALSE);
+    oe_stage_hide(ui);
     ui->showing_game = FALSE;
 }
 
 static void oe_linux_ui_player_stop(GtkButton *button, gpointer user_data) {
     OELinuxUI *ui = user_data;
     (void)button;
-    if (!ui->showing_game || ui->player_window == NULL) return;
+    if (!ui->showing_game || oe_player_host(ui) == NULL) return;
     /* The application decides whether to ask first (oe_linux_ui_ask_quick_save). */
     if (ui->callbacks.game_closed != NULL)
         ui->callbacks.game_closed(ui->callbacks.context);
@@ -5636,6 +5940,17 @@ static void oe_sheet_words(GtkLabel *label, const char *text, int limit) {
     gtk_label_set_max_width_chars(label, (int)MIN(limit, (length + lines - 1) / lines + 2));
 }
 
+/* In tablet and phone presentation the window runs under the shell's status bar
+ * and has no title row: a sheet that hangs from the top of the window (the kit's
+ * desktop posture, which it picks from the window's width) starts below the status
+ * inset instead of under the clock. A sheet in the bar's place is unchanged: its
+ * margins wrap it and it is placed from the bottom. */
+static void oe_sheet_clear_status(GtkWidget *sheet, GtkWindow *window) {
+    const int inset = LUMA_IS_APPLICATION_WINDOW(window)
+        ? luma_application_window_get_status_inset(LUMA_APPLICATION_WINDOW(window)) : 0;
+    gtk_widget_set_margin_top(sheet, MAX(0, inset));
+}
+
 static void oe_linux_ui_quick_save_answered(LumaSaveSheet *sheet, LumaSaveChoice choice,
                                             LumaSaveDocument *document, GFile *destination,
                                             gpointer user_data) {
@@ -5653,11 +5968,25 @@ static void oe_linux_ui_quick_save_answered(LumaSaveSheet *sheet, LumaSaveChoice
                                            : OE_LINUX_UI_GAME_CLOSE_WITHOUT_SAVING);
     if (ui->player_window != NULL)
         gtk_widget_set_visible(GTK_WIDGET(ui->player_window), FALSE);
+    oe_stage_hide(ui);
     ui->showing_game = FALSE;
 }
 
 void oe_linux_ui_ask_quick_save(OELinuxUI *ui, const char *title, const char *detail, int quitting) {
+    if (ui != NULL && oe_tv_get_active(ui->tv)) { /* a TV quits with a quick save, which Resume continues */
+        if (ui->callbacks.game_action_requested != NULL)
+            ui->callbacks.game_action_requested(ui->callbacks.context, "", OE_LINUX_UI_GAME_SAVE_AND_CLOSE, 0);
+        return;
+    }
     if (ui == NULL || g_atomic_int_get(&ui->destroying)) return;
+    if (ui->shell_closing && quitting) {
+        /* The shell closed the window: the answer is "save", at once. */
+        oe_linux_ui_game_action(ui, NULL, OE_LINUX_UI_GAME_SAVE_AND_CLOSE);
+        if (ui->player_window != NULL) gtk_widget_set_visible(GTK_WIDGET(ui->player_window), FALSE);
+        oe_stage_hide(ui);
+        ui->showing_game = FALSE;
+        return;
+    }
     GtkWindow *window = ui->showing_game && ui->player_window != NULL ? GTK_WINDOW(ui->player_window)
                                                                      : GTK_WINDOW(ui->window);
     if (window == NULL) return;
@@ -5674,6 +6003,7 @@ void oe_linux_ui_ask_quick_save(OELinuxUI *ui, const char *title, const char *de
                                        GTK_ACCESSIBLE_PROPERTY_DESCRIPTION, detail, -1);
     }
     g_signal_connect(sheet, "response", G_CALLBACK(oe_linux_ui_quick_save_answered), ui);
+    oe_sheet_clear_status(GTK_WIDGET(sheet), window);
     luma_save_sheet_present(sheet, window);
     g_object_unref(sheet);
 }
@@ -5685,6 +6015,16 @@ static void oe_linux_ui_continue_answered(LumaSaveSheet *sheet, LumaSaveChoice c
     (void)document;
     (void)destination;
     const char *game = g_object_get_data(G_OBJECT(sheet), "oe-game");
+    /* Continue resumes the quick save; Start Over (the kit's extra choice, or the
+     * older kit's second button) starts from the game's own save; Cancel, a swipe
+     * down or a tap outside starts nothing. */
+    /* LUMA_SAVE_CHOICE_OTHER (4) is the newer kit's extra choice; DISCARD is the
+     * older kit's second button relabelled. Anything else is Cancel. */
+    const int other = 4;
+    if (choice != LUMA_SAVE_CHOICE_SAVE && choice != LUMA_SAVE_CHOICE_DISCARD && (int)choice != other) {
+        oe_linux_ui_game_action(ui, game, OE_LINUX_UI_GAME_CONTINUE_CANCELLED);
+        return;
+    }
     const gboolean quick = choice == LUMA_SAVE_CHOICE_SAVE;
     if (quick) luma_save_sheet_finish_save(sheet, NULL);
     oe_linux_ui_game_action(ui, game, quick ? OE_LINUX_UI_GAME_CONTINUE_QUICK_SAVE
@@ -5694,6 +6034,11 @@ static void oe_linux_ui_continue_answered(LumaSaveSheet *sheet, LumaSaveChoice c
 void oe_linux_ui_ask_continue(OELinuxUI *ui, const char *game_id, const char *title,
                               const char *detail, const char *preview_path) {
     if (ui == NULL || g_atomic_int_get(&ui->destroying) || ui->window == NULL || game_id == NULL) return;
+    if (oe_tv_get_active(ui->tv)) { /* a TV asks nothing: Play starts, Resume continues */
+        if (ui->callbacks.game_action_requested != NULL)
+            ui->callbacks.game_action_requested(ui->callbacks.context, game_id, oe_tv_continue_answer(ui->tv), 0);
+        return;
+    }
     GtkWindow *window = GTK_WINDOW(ui->window);
     if (luma_save_sheet_get_for_window(window) != NULL) return;
     LumaSaveDocument *game = luma_save_document_new(title != NULL && title[0] ? title : "This game");
@@ -5706,10 +6051,24 @@ void oe_linux_ui_ask_continue(OELinuxUI *ui, const char *game_id, const char *ti
         gtk_accessible_update_property(GTK_ACCESSIBLE(luma_save_sheet_get_card(sheet)),
                                        GTK_ACCESSIBLE_PROPERTY_DESCRIPTION, detail, -1);
     }
-    gtk_button_set_label(luma_save_sheet_get_primary_button(sheet), "Continue from quick save");
-    gtk_button_set_label(luma_save_sheet_get_cancel_button(sheet), "Start from in-game save");
-    /* Both answers keep every save; there is nothing to discard. */
-    gtk_widget_set_visible(GTK_WIDGET(luma_save_sheet_get_discard_button(sheet)), FALSE);
+    gtk_button_set_label(luma_save_sheet_get_primary_button(sheet), "Continue");
+    /* Cancel stays Cancel: dismissing the sheet must never pick a way to start. Start
+     * Over is a choice of its own: the kit's extra choice where it has one (newer
+     * kits, found at run time: the app also runs on older platforms), else the
+     * sheet's second button relabelled (it answers DISCARD; no save is discarded). */
+    /* The newer kit's declaration (luma-save-sheet.h): the button it adds, transfer
+     * none; called once, before the sheet is presented. */
+    GtkButton *(*add_choice)(LumaSaveSheet *, const char *) =
+        (GtkButton *(*)(LumaSaveSheet *, const char *))dlsym(RTLD_DEFAULT, "luma_save_sheet_add_choice");
+    GtkButton *discard = luma_save_sheet_get_discard_button(sheet);
+    if (add_choice != NULL && add_choice(sheet, "Start Over") != NULL) {
+        gtk_widget_set_visible(GTK_WIDGET(discard), FALSE);
+    } else {
+        gtk_button_set_label(discard, "Start Over");
+        gtk_widget_remove_css_class(GTK_WIDGET(discard), "destructive-action");
+        gtk_widget_remove_css_class(GTK_WIDGET(discard), "danger");
+        gtk_widget_set_visible(GTK_WIDGET(discard), TRUE);
+    }
     GtkWidget *card = luma_save_sheet_get_card(sheet);
     GtkWidget *mark = gtk_widget_get_first_child(card);
     if (preview_path != NULL && preview_path[0] && g_file_test(preview_path, G_FILE_TEST_IS_REGULAR)) {
@@ -5730,6 +6089,7 @@ void oe_linux_ui_ask_continue(OELinuxUI *ui, const char *game_id, const char *ti
         if (mark != NULL) gtk_widget_set_visible(mark, FALSE);
     }
     g_signal_connect(sheet, "response", G_CALLBACK(oe_linux_ui_continue_answered), ui);
+    oe_sheet_clear_status(GTK_WIDGET(sheet), window);
     luma_save_sheet_present(sheet, window);
     g_object_unref(sheet);
 }
@@ -5771,7 +6131,7 @@ static void oe_linux_ui_player_reset_response(
 static void oe_linux_ui_player_reset(GtkButton *button, gpointer user_data) {
     OELinuxUI *ui = user_data;
     (void)button;
-    if (!ui->showing_game || ui->player_window == NULL) return;
+    if (!ui->showing_game || oe_player_host(ui) == NULL) return;
     AdwAlertDialog *dialog = ADW_ALERT_DIALOG(adw_alert_dialog_new(
         "Restart This Game?",
         "Unsaved progress since the last save state will be lost."
@@ -5786,14 +6146,27 @@ static void oe_linux_ui_player_reset(GtkButton *button, gpointer user_data) {
     g_signal_connect(
         dialog, "response", G_CALLBACK(oe_linux_ui_player_reset_response), ui
     );
-    adw_dialog_present(ADW_DIALOG(dialog), GTK_WIDGET(ui->player_window));
+    adw_dialog_present(ADW_DIALOG(dialog), oe_player_host(ui));
 }
 
+static void oe_save_requested(OELinuxUI *ui) {
+    ui->save_pending = TRUE;
+    g_clear_object(&ui->save_thumbnail);
+    if (ui->skin_view != NULL && oe_skin_active(ui)) ui->save_thumbnail = oe_skin_view_get_frame(OE_SKIN_VIEW(ui->skin_view));
+}
+/* Replace the quick save (the one the close prompt and Continue use). */
 static void oe_linux_ui_player_save(GtkButton *button, gpointer user_data) {
     OELinuxUI *ui = user_data;
     (void)button;
-    if (ui->callbacks.save_state_requested != NULL)
-        ui->callbacks.save_state_requested(ui->callbacks.context);
+    if (ui->callbacks.save_state_requested == NULL) return;
+    oe_save_requested(ui);
+    ui->callbacks.save_state_requested(ui->callbacks.context);
+}
+/* A new snapshot beside the others. */
+static void oe_linux_ui_player_snapshot(OELinuxUI *ui) {
+    if (ui->callbacks.game_action_requested == NULL) return;
+    oe_save_requested(ui);
+    ui->callbacks.game_action_requested(ui->callbacks.context, "", OE_LINUX_UI_GAME_NEW_SNAPSHOT, 0);
 }
 
 static void oe_linux_ui_player_load_save(GtkButton *button, gpointer user_data) {
@@ -5826,23 +6199,28 @@ static void oe_action_load_saved(GSimpleAction *action,GVariant *parameter,gpoin
     (void)action;OELinuxUI *ui=data;
     if(ui->callbacks.load_save_state_requested)ui->callbacks.load_save_state_requested(ui->callbacks.context,g_variant_get_string(parameter,NULL));
 }
-static void oe_player_saves(LumaBarItem *item,gpointer data) {
-    OELinuxUI *ui=data;if(ui->player_save_menu)luma_floating_menu_close(ui->player_save_menu);g_clear_object(&ui->player_save_menu);
-    LumaFloatingMenu *menu=LUMA_FLOATING_MENU(luma_floating_menu_new("Save game"));ui->player_save_menu=g_object_ref_sink(menu);
-    luma_floating_menu_add_item(menu,"Save current game","openemu-save-symbolic",NULL,NULL,"app.openemu-save-now",FALSE);
-    if(ui->save_states->len){luma_floating_menu_add_separator(menu);luma_floating_menu_add_heading(menu,"Restore");}
-    for(guint i=0;i<ui->save_states->len;i++) {
+static void oe_action_snapshot(GSimpleAction *action,GVariant *parameter,gpointer data) {
+    (void)action;(void)parameter;oe_linux_ui_player_snapshot(data);
+}
+/* Save grows the bar in place: a new snapshot, the quick save, and the snapshots
+ * to go back to. The game's own (battery) save needs nothing: it writes itself. */
+static GtkWidget *oe_player_save_panel(LumaBarItem *item,gpointer data) {
+    (void)item;OELinuxUI *ui=data;
+    GtkWidget *panel=luma_bar_panel_new("Save");
+    luma_bar_panel_add_row(panel,"camera","New snapshot","app.openemu-snapshot",FALSE);
+    gboolean quick=FALSE;
+    for(guint i=0;i<ui->save_states->len;i++){OESaveStateCopy *saved=g_ptr_array_index(ui->save_states,i);if(g_strcmp0(saved->name,"Quick save")==0)quick=TRUE;}
+    luma_bar_panel_add_row(panel,"openemu-save-symbolic",quick?"Replace quick save":"Quick save","app.openemu-save-now",FALSE);
+    if(ui->save_states->len)luma_bar_panel_add_heading(panel,"Go back to");
+    for(guint i=0;i<ui->save_states->len && i<6;i++) {
         OESaveStateCopy *saved=g_ptr_array_index(ui->save_states,i);
         GVariant *target=g_variant_ref_sink(g_variant_new_string(saved->identifier));
         char *action=g_action_print_detailed_name("app.openemu-load-saved",target);g_variant_unref(target);
-        /* One compact row per save, like the Browse picker; the kit's rich row sets its
-         * detail under the icon rather than the label. */
         char *label=g_strdup_printf("%s · %s",saved->name,saved->timestamp);
-        luma_floating_menu_add_item(menu,label,"history",NULL,NULL,action,FALSE);g_free(label);g_free(action);
+        luma_bar_panel_add_row(panel,"history",label,action,FALSE);g_free(label);g_free(action);
     }
-    /* Bar pickers open from their button's leading edge, as Notes' style picker does. */
-    luma_floating_menu_set_align(menu,LUMA_FLOAT_ALIGN_START);
-    luma_floating_menu_popup(menu,luma_bar_item_get_active_control(item));
+    luma_bar_panel_add_heading(panel,"Your in-game save is kept as the game writes it.");
+    return panel;
 }
 
 static void oe_linux_ui_player_volume(GtkRange *range, gpointer user_data) {
@@ -5896,7 +6274,10 @@ static gboolean oe_linux_ui_player_hide_hud(gpointer user_data) {
         luma_action_center_get_grown(ui->player_actions) != NULL;
     /* Ask where the pointer is: a leave GTK never delivered (the pointer went
      * straight off the window) left the remembered flag set and the HUD up. */
-    const gboolean over = ui->player_hud_motion != NULL &&
+    /* A touch leaves the emulated pointer where it lifted: over a skin on a touch
+     * screen that says nothing about a hand on the bar. */
+    const gboolean touch_skin = oe_skin_active(ui) && (ui->fullscreen_mobile || ui->touch_mode);
+    const gboolean over = !touch_skin && ui->player_hud_motion != NULL &&
         gtk_event_controller_motion_contains_pointer(GTK_EVENT_CONTROLLER_MOTION(ui->player_hud_motion));
     ui->player_pointer_over_controls = over;
     if (over || save_open || options_open) {
@@ -5941,15 +6322,39 @@ static void oe_player_hud_shown(OELinuxUI *ui, gboolean shown) {
     gtk_widget_set_can_target(hud, shown);
     if (shown) gtk_widget_remove_css_class(hud, "oe-hud-hidden");
     else gtk_widget_add_css_class(hud, "oe-hud-hidden");
+    /* Over a skin the bar tucks down into a small handle while you play, so it
+     * never sits on the controls; the handle, Menu or a swipe up brings it back. */
+    const gboolean tuck = oe_skin_active(ui);
+    if (tuck) gtk_widget_add_css_class(hud, "oe-hud-tuck");
+    else gtk_widget_remove_css_class(hud, "oe-hud-tuck");
+    if (luma_ui_reduced_motion()) gtk_widget_add_css_class(hud, "oe-reduced-motion");
+    else gtk_widget_remove_css_class(hud, "oe-reduced-motion");
+    if (ui->hud_handle != NULL) gtk_widget_set_visible(ui->hud_handle, tuck && !shown && ui->stage_shown);
+}
+static void oe_hud_handle_clicked(GtkButton *button, gpointer data) {
+    (void)button;
+    oe_linux_ui_player_reveal_hud(data);
 }
 
+/* Any press inside the in-game bar starts its tuck-away time again: it never
+ * goes while a hand is using it (and an open panel holds it, see hide_hud). */
+static gboolean oe_player_hud_touched(GtkEventControllerLegacy *controller, GdkEvent *event, gpointer data) {
+    (void)controller;
+    OELinuxUI *ui = data;
+    const GdkEventType type = gdk_event_get_event_type(event);
+    if (type != GDK_TOUCH_BEGIN && type != GDK_TOUCH_END && type != GDK_BUTTON_PRESS && type != GDK_BUTTON_RELEASE) return FALSE;
+    if (ui->player_hud_hide_source_id != 0 && ui->save_feedback_id == 0) oe_linux_ui_player_reveal_hud(ui);
+    return FALSE;
+}
 static void oe_linux_ui_player_reveal_hud(OELinuxUI *ui) {
     if (ui->player_actions == NULL) return;
+    if (oe_tv_get_active(ui->tv)) { oe_player_hud_shown(ui, FALSE); return; } /* the TV's in-game menu instead */
     if (ui->player_hud_hide_source_id != 0)
         g_source_remove(ui->player_hud_hide_source_id);
     oe_player_hud_shown(ui, TRUE);
-    ui->player_hud_hide_source_id = ui->hud_auto_hide
-        ? g_timeout_add(1800, oe_linux_ui_player_hide_hud, ui)
+    /* Over a skin the bar always tucks away again: it must not sit on the controls. */
+    ui->player_hud_hide_source_id = ui->hud_auto_hide || oe_skin_active(ui)
+        ? g_timeout_add(oe_skin_active(ui) ? 3000 : 1800, oe_linux_ui_player_hide_hud, ui)
         : 0;
 }
 
@@ -5968,6 +6373,8 @@ static void oe_linux_ui_player_motion(
 ) {
     OELinuxUI *ui = user_data;
     (void)controller;
+    /* A skin is touched to play; only its Menu brings the bar up. */
+    if (oe_skin_active(ui)) return;
     if (fabs(x - ui->player_pointer_x) + fabs(y - ui->player_pointer_y) < 3) return;
     ui->player_pointer_x = x;
     ui->player_pointer_y = y;
@@ -6019,13 +6426,14 @@ static void oe_linux_ui_refresh_touch(OELinuxUI *ui) {
         OEInputDeviceCopy *device=g_ptr_array_index(ui->input_devices,i);
         if (device->kind==OE_LINUX_UI_INPUT_GAMEPAD && device->player==0) pad=TRUE;
     }
-    oe_touch_controls_set_available(ui->touch_controls,!pad && ui->touch_system!=NULL);
+    oe_touch_controls_set_available(ui->touch_controls,!pad && ui->touch_system!=NULL && !oe_skin_active(ui));
 }
 void oe_linux_ui_set_touch_system(OELinuxUI *ui,const char *system,uint64_t generation) {
     if (ui==NULL || g_atomic_int_get(&ui->destroying)) return;
     g_assert(g_thread_self()==ui->owner_thread);
     char *copy=g_strdup(system);g_free(ui->touch_system);ui->touch_system=copy;ui->touch_generation=generation;
     oe_linux_ui_refresh_touch(ui);
+    oe_tv_sync_controls(ui);
 }
 static GtkWidget *oe_player_panel(LumaBarItem *item, gpointer data) {
     OELinuxUI *ui=data;
@@ -6041,6 +6449,159 @@ static void oe_player_volume_label(GtkRange *range, gpointer data) {
     char percent[16];
     g_snprintf(percent,sizeof(percent),"%.0f%%",100*gtk_range_get_value(range));
     gtk_label_set_text(GTK_LABEL(data),percent);
+}
+
+/* ---------- Phone skins ---------- */
+static gboolean oe_skin_active(OELinuxUI *ui) {
+    return ui->skin_set && ui->stage_overlay != NULL && ui->skin_view != NULL && oe_skin_view_has_skin(OE_SKIN_VIEW(ui->skin_view));
+}
+static void oe_player_bar_notice(OELinuxUI *ui, const char *icon, const char *text, const char *emphasis, GdkTexture *picture);
+/* A short line in the in-game bar ("Saved", with the snapshot's picture): the bar
+ * comes up, says it, and goes back to its actions. */
+static gboolean oe_player_notice_done(gpointer data) {
+    OELinuxUI *ui = data;
+    ui->save_feedback_id = 0;
+    oe_player_show_bar(ui);
+    if (ui->showing_game) oe_linux_ui_player_reveal_hud(ui);
+    return G_SOURCE_REMOVE;
+}
+static void oe_player_bar_notice(OELinuxUI *ui, const char *icon, const char *text, const char *emphasis, GdkTexture *picture) {
+    if (ui->player_actions == NULL || !ui->showing_game) return;
+    g_clear_handle_id(&ui->player_hud_hide_source_id, g_source_remove);
+    g_clear_handle_id(&ui->save_feedback_id, g_source_remove);
+    oe_player_hud_shown(ui, TRUE);
+    LumaBarItem *item;
+    if (picture != NULL) {
+        /* A small picture of the moment saved, the size of a bar glyph's well. */
+        GtkWidget *thumb = gtk_image_new_from_paintable(GDK_PAINTABLE(picture));
+        gtk_image_set_pixel_size(GTK_IMAGE(thumb), 40);
+        gtk_widget_set_halign(thumb, GTK_ALIGN_CENTER);
+        gtk_widget_set_valign(thumb, GTK_ALIGN_CENTER);
+        gtk_widget_set_overflow(thumb, GTK_OVERFLOW_HIDDEN);
+        gtk_widget_add_css_class(thumb, "oe-save-thumb");
+        gtk_accessible_update_property(GTK_ACCESSIBLE(thumb), GTK_ACCESSIBLE_PROPERTY_LABEL, "Snapshot picture", -1);
+        item = luma_bar_item_new_widget(thumb);
+    } else item = luma_bar_item_new_action(icon, NULL, NULL);
+    LumaBarItem *context = luma_bar_item_new_context(icon, text, emphasis, FALSE);
+    LumaBarItem *items[] = {item};
+    luma_action_center_show_bar(ui->player_actions, items, 1, context);
+    g_object_unref(item);
+    g_object_unref(context);
+    ui->save_feedback_id = g_timeout_add(2200, oe_player_notice_done, ui);
+}
+static void oe_player_saved_feedback(OELinuxUI *ui, const char *name) {
+    oe_player_bar_notice(ui, "check", "Saved {}", name, ui->save_thumbnail);
+    g_clear_object(&ui->save_thumbnail);
+}
+static void oe_player_show_bar(OELinuxUI *ui) {
+    if (ui->player_actions == NULL || ui->bar_items[0] == NULL) return;
+    if (ui->save_feedback_id != 0) return; /* the notice gives the bar back when it is done */
+    /* The phone player has no window to make full screen; a skinned game adds Skin. */
+    LumaBarItem *items[G_N_ELEMENTS(ui->bar_items)];
+    guint n = 0;
+    for (guint i = 0; i < 5; i++) items[n++] = ui->bar_items[i];
+    if (ui->stage_overlay == NULL) items[n++] = ui->bar_items[5];
+    if (oe_skin_active(ui)) items[n++] = ui->bar_items[6];
+    luma_action_center_show_bar(ui->player_actions, items, n, NULL);
+}
+static GtkWidget *oe_player_skin_panel(LumaBarItem *item, gpointer data) {
+    (void)item;
+    return ((OELinuxUI *)data)->player_skin_panel;
+}
+static void oe_skin_command(OELinuxUI *ui, guint command, const char *target, const char *key, const char *text, double x, double y) {
+    if (!g_atomic_int_get(&ui->destroying) && ui->callbacks.skin_command != NULL)
+        ui->callbacks.skin_command(ui->callbacks.context, command, target, key, text, x, y);
+}
+typedef struct OESkinFileRequest {OELinuxUI *ui; guint command;} OESkinFileRequest;
+static void oe_skin_file_chosen(GObject *source, GAsyncResult *result, gpointer data) {
+    OESkinFileRequest *request = data;
+    gboolean save = request->command == OE_LINUX_UI_SKIN_EXPORT || request->command == OE_LINUX_UI_SKIN_EXPORT_CSS;
+    GFile *file = save ? gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source), result, NULL)
+                       : gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, NULL);
+    if (file != NULL) {
+        char *path = g_file_get_path(file);
+        if (path != NULL) oe_skin_command(request->ui, request->command, NULL, NULL, path, 0, 0);
+        g_free(path);
+        g_object_unref(file);
+    }
+    oe_linux_ui_unref(request->ui);
+    g_free(request);
+}
+static void oe_player_skin_row(GtkButton *row, gpointer data) {
+    OELinuxUI *ui = data;
+    guint command = GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(row), "oe-skin-action"));
+    if (command != OE_LINUX_UI_SKIN_IMPORT && command != OE_LINUX_UI_SKIN_EXPORT &&
+        command != OE_LINUX_UI_SKIN_EXPORT_CSS && command != OE_LINUX_UI_SKIN_IMPORT_CSS) {
+        oe_skin_command(ui, command, NULL, NULL, NULL, 0, 0);
+        return;
+    }
+    gboolean css = command == OE_LINUX_UI_SKIN_EXPORT_CSS || command == OE_LINUX_UI_SKIN_IMPORT_CSS;
+    GtkFileDialog *dialog = gtk_file_dialog_new();
+    GtkFileFilter *filter = gtk_file_filter_new();
+    gtk_file_filter_set_name(filter, css ? "Skin tokens (CSS)" : "OpenLator skins");
+    gtk_file_filter_add_pattern(filter, css ? "*.css" : "*.olskin.json");
+    GListStore *filters = g_list_store_new(GTK_TYPE_FILE_FILTER);
+    g_list_store_append(filters, filter);
+    gtk_file_dialog_set_filters(dialog, G_LIST_MODEL(filters));
+    g_object_unref(filters);
+    g_object_unref(filter);
+    gtk_file_dialog_set_modal(dialog, TRUE);
+    OESkinFileRequest *request = g_new0(OESkinFileRequest, 1);
+    request->ui = oe_linux_ui_ref(ui);
+    request->command = command;
+    GtkWindow *parent = GTK_WINDOW(ui->player_window != NULL ? GTK_WIDGET(ui->player_window) : GTK_WIDGET(ui->window));
+    if (command == OE_LINUX_UI_SKIN_EXPORT || command == OE_LINUX_UI_SKIN_EXPORT_CSS) {
+        gtk_file_dialog_set_title(dialog, css ? "Export Skin Tokens" : "Export Skin");
+        gtk_file_dialog_set_initial_name(dialog, css ? "skin-tokens.css" : "skin.olskin.json");
+        gtk_file_dialog_save(dialog, parent, NULL, oe_skin_file_chosen, request);
+    } else {
+        gtk_file_dialog_set_title(dialog, css ? "Import Skin Tokens" : "Import Skin");
+        gtk_file_dialog_open(dialog, parent, NULL, oe_skin_file_chosen, request);
+    }
+    g_object_unref(dialog);
+}
+static void oe_skin_input(void *context, uint64_t generation, const char *control, int pressed) {
+    OELinuxUI *ui = context;
+    if (!g_atomic_int_get(&ui->destroying) && ui->callbacks.touch_input != NULL)
+        ui->callbacks.touch_input(ui->callbacks.context, generation, control, pressed);
+}
+static void oe_skin_pointer(void *context, uint64_t generation, uint32_t screen, double x, double y, int pressed) {
+    OELinuxUI *ui = context;
+    if (!g_atomic_int_get(&ui->destroying) && ui->callbacks.skin_pointer != NULL)
+        ui->callbacks.skin_pointer(ui->callbacks.context, generation, screen, x, y, pressed);
+}
+static void oe_skin_stick(void *context, uint64_t generation, const char *part, double x, double y, int active) {
+    OELinuxUI *ui = context;
+    if (!g_atomic_int_get(&ui->destroying) && ui->callbacks.skin_stick != NULL)
+        ui->callbacks.skin_stick(ui->callbacks.context, generation, part, x, y, active);
+}
+static void oe_skin_menu(void *context) {
+    OELinuxUI *ui = context;
+    /* Menu brings up the player's action bar: the in-game menu. */
+    oe_linux_ui_player_reveal_hud(ui);
+}
+static GtkWidget *oe_skin_ensure_view(OELinuxUI *ui) {
+    if (ui->skin_view == NULL) {
+        ui->skin_view = g_object_ref_sink(oe_skin_view_new());
+        gtk_widget_set_visible(ui->skin_view, FALSE);
+        OESkinViewCallbacks callbacks = {.context = ui, .input = oe_skin_input, .pointer = oe_skin_pointer, .menu = oe_skin_menu, .stick = oe_skin_stick};
+        oe_skin_view_set_callbacks(OE_SKIN_VIEW(ui->skin_view), &callbacks);
+    }
+    return ui->skin_view;
+}
+/* The skin replaces the plain picture and touch buttons only on the phone stage. */
+static void oe_skin_apply_mode(OELinuxUI *ui) {
+    gboolean active = oe_skin_active(ui);
+    if (ui->skin_view != NULL) gtk_widget_set_visible(ui->skin_view, active);
+    if (ui->video_aspect != NULL) gtk_widget_set_visible(GTK_WIDGET(ui->video_aspect), !active);
+    if (ui->frame_placeholder != NULL && active) gtk_widget_set_visible(ui->frame_placeholder, FALSE);
+    if (ui->game_viewport != NULL) {
+        if (active) gtk_widget_add_css_class(ui->game_viewport, "oe-skin-active");
+        else gtk_widget_remove_css_class(ui->game_viewport, "oe-skin-active");
+        /* The skin underneath draws the picture; the empty game surface stays clear of it. */
+        gtk_widget_set_opacity(ui->game_viewport, active ? 0 : 1);
+    }
+    oe_player_show_bar(ui);
 }
 
 static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
@@ -6062,6 +6623,8 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(gl_area), FALSE);
     gtk_gl_area_set_has_stencil_buffer(GTK_GL_AREA(gl_area), FALSE);
     gtk_gl_area_set_auto_render(GTK_GL_AREA(gl_area), FALSE);
+    gtk_widget_set_focusable(gl_area, TRUE);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(gl_area), GTK_ACCESSIBLE_PROPERTY_LABEL, "Game", -1);
     g_signal_connect(gl_area, "realize", G_CALLBACK(oe_gl_area_realized), ui);
     g_signal_connect(gl_area, "unrealize", G_CALLBACK(oe_gl_area_unrealized), ui);
     g_signal_connect(gl_area, "render", G_CALLBACK(oe_gl_area_rendered), ui);
@@ -6082,6 +6645,8 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     g_signal_connect(save_action,"activate",G_CALLBACK(oe_action_save_now),ui);g_action_map_add_action(G_ACTION_MAP(ui->application),G_ACTION(save_action));g_object_unref(save_action);
     GSimpleAction *load_action=g_simple_action_new("openemu-load-saved",G_VARIANT_TYPE_STRING);
     g_signal_connect(load_action,"activate",G_CALLBACK(oe_action_load_saved),ui);g_action_map_add_action(G_ACTION_MAP(ui->application),G_ACTION(load_action));g_object_unref(load_action);
+    GSimpleAction *snapshot_action=g_simple_action_new("openemu-snapshot",NULL);
+    g_signal_connect(snapshot_action,"activate",G_CALLBACK(oe_action_snapshot),ui);g_action_map_add_action(G_ACTION_MAP(ui->application),G_ACTION(snapshot_action));g_object_unref(snapshot_action);
     GtkWidget *hud = luma_action_center_new(NULL);
     gtk_widget_add_css_class(hud, "oe-hud");
     /* OpenEmu's own HUD quits a game with a power glyph; Luma's shared media transport
@@ -6092,7 +6657,7 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     GtkWidget *reset = luma_bar_panel_add_row(options_panel,"rotate-ccw","Restart game",NULL,FALSE);
     LumaBarItem *save=luma_bar_item_new_action("openemu-save-symbolic",NULL,NULL);
     luma_bar_item_set_tooltip(save,"Save game");
-    g_signal_connect(save,"activated",G_CALLBACK(oe_player_saves),ui);
+    luma_bar_item_set_panel(save,"game-save",oe_player_save_panel,ui,NULL);
     GtkWidget *screenshot = luma_bar_panel_add_row(options_panel,"camera","Take screenshot",NULL,FALSE);
     GtkWidget *mute = luma_icon_button_new("volume-2","Mute Audio");
     GtkWidget *volume = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL,0,1,.01);
@@ -6134,10 +6699,31 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     LumaBarItem *audio=luma_bar_item_new_action("volume-2",NULL,NULL);
     luma_bar_item_set_tooltip(audio,"Volume");
     luma_bar_item_set_panel(audio,"game-audio",oe_player_audio_panel,ui,NULL);
+    /* Skin…: the running skin's own menu (phone player only). */
+    GtkWidget *skin_panel=luma_bar_panel_new("Skin");
+    struct {const char *icon,*label;guint action;} skin_rows[]={
+        {"square-pen","Edit Layout",OE_LINUX_UI_SKIN_EDIT},
+        {"download","Import Skin…",OE_LINUX_UI_SKIN_IMPORT},
+        {"upload","Export Skin…",OE_LINUX_UI_SKIN_EXPORT},
+        {"copy","Copy Skin Tokens",OE_LINUX_UI_SKIN_COPY_CSS},
+        {"upload","Export Skin Tokens…",OE_LINUX_UI_SKIN_EXPORT_CSS},
+        {"download","Import Skin Tokens…",OE_LINUX_UI_SKIN_IMPORT_CSS},
+        {"rotate-ccw","Reset to Default",OE_LINUX_UI_SKIN_RESET}};
+    for(guint i=0;i<G_N_ELEMENTS(skin_rows);i++){
+        GtkWidget *row=luma_bar_panel_add_row(skin_panel,skin_rows[i].icon,skin_rows[i].label,NULL,FALSE);
+        g_object_set_data(G_OBJECT(row),"oe-skin-action",GUINT_TO_POINTER(skin_rows[i].action));
+        g_signal_connect(row,"clicked",G_CALLBACK(oe_player_skin_row),ui);
+    }
+    ui->player_skin_panel=g_object_ref_sink(skin_panel);
+    LumaBarItem *skin=luma_bar_item_new_action("palette",NULL,NULL);
+    luma_bar_item_set_tooltip(skin,"Skin");
+    luma_bar_item_set_panel(skin,"game-skin",oe_player_skin_panel,ui,NULL);
     LumaBarItem *items[]={luma_bar_item_new_widget(stop),luma_bar_item_new_widget(pause),
-        save,audio,more,luma_bar_item_new_widget(fullscreen)};
-    luma_action_center_show_bar(LUMA_ACTION_CENTER(hud),items,G_N_ELEMENTS(items),NULL);
-    for(guint i=0;i<G_N_ELEMENTS(items);i++)g_object_unref(items[i]);
+        save,audio,more,luma_bar_item_new_widget(fullscreen),skin};
+    for(guint i=0;i<G_N_ELEMENTS(items);i++){g_clear_object(&ui->bar_items[i]);ui->bar_items[i]=items[i];}
+    ui->player_actions = LUMA_ACTION_CENTER(hud);
+    g_signal_connect(hud, "grown-changed", G_CALLBACK(oe_bar_grown_changed), ui);
+    oe_player_show_bar(ui);
     luma_action_center_attach(LUMA_ACTION_CENTER(hud),toast);
     g_signal_connect(stop, "clicked", G_CALLBACK(oe_linux_ui_player_stop), ui);
     g_signal_connect(pause, "clicked", G_CALLBACK(oe_linux_ui_player_pause), ui);
@@ -6151,6 +6737,10 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     g_signal_connect(motion, "motion", G_CALLBACK(oe_linux_ui_player_motion), ui);
     g_signal_connect_swapped(motion, "leave", G_CALLBACK(oe_linux_ui_player_pointer_left), ui);
     gtk_widget_add_controller(overlay, motion);
+    GtkGesture *game_press = gtk_gesture_click_new();
+    gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(game_press), GTK_PHASE_CAPTURE);
+    g_signal_connect(game_press, "pressed", G_CALLBACK(oe_game_pressed), ui);
+    gtk_widget_add_controller(gl_area, GTK_EVENT_CONTROLLER(game_press));
     GtkEventController *controls_motion = gtk_event_controller_motion_new();
     g_signal_connect(
         controls_motion, "enter",
@@ -6161,6 +6751,10 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
         G_CALLBACK(oe_linux_ui_player_controls_leave), ui
     );
     gtk_widget_add_controller(hud, controls_motion);
+    GtkEventController *hud_presses = gtk_event_controller_legacy_new();
+    gtk_event_controller_set_propagation_phase(hud_presses, GTK_PHASE_CAPTURE);
+    g_signal_connect(hud_presses, "event", G_CALLBACK(oe_player_hud_touched), ui);
+    gtk_widget_add_controller(hud, hud_presses);
     ui->player_hud_motion = controls_motion;
     ui->player_hud = hud;
     ui->player_actions = LUMA_ACTION_CENTER(hud);
@@ -6176,7 +6770,14 @@ static GtkWidget *oe_linux_ui_build_game_page(OELinuxUI *ui) {
     ui->gl_area = GTK_GL_AREA(gl_area);
     ui->frame_placeholder = placeholder;
     ui->player_toast_overlay = toast;
+    ui->game_overlay = overlay;
+    ui->game_viewport = viewport;
+    /* With the picture hidden under a skin the overlay has no main child to expand
+     * it; the game area still takes all the room it is given. */
+    gtk_widget_set_hexpand(overlay, TRUE);
+    gtk_widget_set_vexpand(overlay, TRUE);
     ui->touch_controls=oe_touch_controls_new(toast,ui->touch_mode,oe_touch_input,ui);
+    oe_skin_apply_mode(ui);
     oe_linux_ui_refresh_touch(ui);
     return oe_touch_controls_widget(ui->touch_controls);
 }
@@ -6294,14 +6895,18 @@ static void oe_library_actions(OELinuxUI *ui,gboolean library) {
     const guint selected=library ? oe_selection_count(ui->grid_selection) : 0;
     /* Selecting another game leaves the bar as it is: rebuilding it on every click
      * made the bar flash. It changes only with the section or the selection count. */
-    char *key=g_strdup_printf("%u:%d:%u",shown,library,selected>1?selected:0);
+    const gboolean phone=oe_phone_layout(ui);
+    /* Phone: views live in the top-right island, not the bar. */
+    char *key=g_strdup_printf("%u:%d:%u:%d:%s",shown,library,selected>1?selected:0,phone,
+                              phone && ui->view_modes ? luma_mode_switch_get_current(ui->view_modes) : "");
     if(g_strcmp0(key,ui->library_bar_key)==0){g_free(key);return;}
     g_free(ui->library_bar_key);ui->library_bar_key=key;
     LumaBarItem *browse=luma_bar_item_new_action(icons[shown],names[shown],NULL);
     /* Not the kit's compact picker: that caps the button while a panel is open and
      * squeezed "Library" to an ellipsis. */
     luma_bar_item_set_dropdown(browse,TRUE,FALSE);luma_bar_item_set_keep_label(browse,TRUE);luma_bar_item_set_tooltip(browse,"Browse");
-    g_signal_connect(browse,"activated",G_CALLBACK(oe_library_browse),ui);
+    if(phone) luma_bar_item_set_panel(browse,"browse",oe_library_browse_panel,ui,NULL);
+    else g_signal_connect(browse,"activated",G_CALLBACK(oe_library_browse),ui);
     LumaBarItem *items[5]={browse};guint count=1;
     if(selected>1) {
         /* Several games: the bar becomes what applies to all of them (LumaUI's bar
@@ -6319,7 +6924,17 @@ static void oe_library_actions(OELinuxUI *ui,gboolean library) {
         g_object_unref(context);
         return;
     }
-    if(library) {
+    if(library && phone) {
+        /* The Luma phone bar: only actions in thumb reach; the views are one button
+         * that grows the bar in place. */
+        const char *view=ui->view_modes ? luma_mode_switch_get_current(ui->view_modes) : "grid";
+        LumaBarItem *views=luma_bar_item_new_action(oe_view_icon(view),NULL,NULL);
+        luma_bar_item_set_tooltip(views,"View");
+        luma_bar_item_set_panel(views,"views",oe_library_view_panel,ui,NULL);
+        items[count++]=views;
+        items[count++]=luma_bar_item_new_action("plus","Import","app.openemu-add-games");
+        luma_bar_item_set_primary(items[count-1],TRUE);
+    } else if(library) {
         /* Photos sizes its grid with zoom glyphs; "scaling" read as "open elsewhere". */
         LumaBarItem *size=luma_bar_item_new_action("zoom-in",NULL,NULL);
         luma_bar_item_set_tooltip(size,"Cover size");luma_bar_item_set_panel(size,"size",oe_library_size_panel,ui,NULL);
@@ -6339,7 +6954,7 @@ static GtkWidget *oe_linux_ui_build_header(OELinuxUI *ui) {
     g_signal_connect(ui->section_modes,"changed",G_CALLBACK(oe_linux_ui_section_changed),ui);
     GtkWidget *modes=luma_mode_switch_new("Library view");ui->view_modes=LUMA_MODE_SWITCH(g_object_ref_sink(modes));
     luma_mode_switch_add(ui->view_modes,"grid","Grid","grid-2x2");
-    luma_mode_switch_add(ui->view_modes,"flow","Cover Flow","columns-3");
+    luma_mode_switch_add(ui->view_modes,"flow","Cover Flow","openemu-cover-flow-symbolic");
     luma_mode_switch_add(ui->view_modes,"list","List","list");
     luma_mode_switch_set_icon_only(ui->view_modes,TRUE);
     g_signal_connect(modes,"changed",G_CALLBACK(oe_linux_ui_view_changed),ui);
@@ -6356,6 +6971,7 @@ static GtkWidget *oe_linux_ui_build_header(OELinuxUI *ui) {
     oe_linux_ui_update_game_count(ui);
     g_clear_pointer(&ui->library_bar_key, g_free);
     ui->library_actions=LUMA_ACTION_CENTER(luma_action_center_new(NULL));
+    g_signal_connect(ui->library_actions,"grown-changed",G_CALLBACK(oe_bar_grown_changed),ui);
     ui->library_modes_item=luma_bar_item_new_modes(ui->view_modes);
     GSimpleAction *remove_selected=g_simple_action_new("openemu-remove-selected",NULL);
     g_signal_connect(remove_selected,"activate",G_CALLBACK(oe_action_remove_selected),ui);
@@ -6366,6 +6982,9 @@ static GtkWidget *oe_linux_ui_build_header(OELinuxUI *ui) {
     GSimpleAction *section_action=g_simple_action_new("openemu-section",G_VARIANT_TYPE_STRING);
     g_signal_connect(section_action,"activate",G_CALLBACK(oe_action_section),ui);
     g_action_map_add_action(G_ACTION_MAP(ui->application),G_ACTION(section_action));g_object_unref(section_action);
+    GSimpleAction *view_action=g_simple_action_new("openemu-view",G_VARIANT_TYPE_STRING);
+    g_signal_connect(view_action,"activate",G_CALLBACK(oe_action_view),ui);
+    g_action_map_add_action(G_ACTION_MAP(ui->application),G_ACTION(view_action));g_object_unref(view_action);
     oe_library_actions(ui,TRUE);
     if(ui->saved_sessions_stack)luma_action_center_attach_scroller(ui->library_actions,GTK_SCROLLED_WINDOW(g_object_get_data(G_OBJECT(ui->saved_sessions_stack),"oe-saved-scroll")));
     if(ui->screenshots_stack)luma_action_center_attach_scroller(ui->library_actions,GTK_SCROLLED_WINDOW(g_object_get_data(G_OBJECT(ui->screenshots_stack),"oe-screenshots-scroll")));
@@ -6466,6 +7085,39 @@ void oe_linux_ui_set_poll_interval(OELinuxUI *ui, uint32_t milliseconds) {
     oe_linux_ui_update_poll_callback(ui);
 }
 
+/* While a game plays, keys belong to the game: its picture (or skin) holds the
+ * keyboard focus from the start, and Return or Space never reach a header button
+ * that focus wandered to by a click. */
+static GtkWidget *oe_game_focus_target(OELinuxUI *ui) {
+    if (oe_skin_active(ui) && ui->skin_view != NULL && gtk_widget_get_mapped(ui->skin_view))
+        return ui->skin_view;
+    return ui->gl_area != NULL ? GTK_WIDGET(ui->gl_area) : NULL;
+}
+static void oe_game_take_focus(OELinuxUI *ui) {
+    GtkWidget *target = oe_game_focus_target(ui);
+    if (ui->showing_game && target != NULL) gtk_widget_grab_focus(target);
+}
+/* Focus on the picture, the skin or the game's own bar (its buttons keep working
+ * from the keyboard); anything else, such as the window's title bar, is not. */
+static gboolean oe_focus_in_game(OELinuxUI *ui, GtkWidget *focus) {
+    if (focus == NULL) return FALSE;
+    GtkWidget *parts[] = {ui->gl_area != NULL ? GTK_WIDGET(ui->gl_area) : NULL, ui->skin_view,
+                          ui->player_hud, ui->game_overlay};
+    for (guint i = 0; i < G_N_ELEMENTS(parts); i++)
+        if (parts[i] != NULL && (focus == parts[i] || gtk_widget_is_ancestor(focus, parts[i])))
+            return TRUE;
+    return FALSE;
+}
+static void oe_player_focus_changed(GObject *object, GParamSpec *parameter, gpointer data) {
+    OELinuxUI *ui = data;
+    (void)parameter;
+    if (ui->showing_game && gtk_window_get_focus(GTK_WINDOW(object)) == NULL) oe_game_take_focus(ui);
+}
+static void oe_game_pressed(GtkGestureClick *gesture, int presses, double x, double y, gpointer data) {
+    (void)gesture; (void)presses; (void)x; (void)y;
+    oe_game_take_focus(data);
+}
+
 static gboolean oe_linux_ui_key_pressed(
     GtkEventControllerKey *controller,
     guint keyval,
@@ -6474,7 +7126,6 @@ static gboolean oe_linux_ui_key_pressed(
     gpointer user_data
 ) {
     OELinuxUI *ui = user_data;
-    (void)controller;
     const GdkModifierType shortcut_modifiers =
         GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK | GDK_META_MASK;
     if (ui->player_window != NULL && adw_application_window_get_visible_dialog(
@@ -6499,7 +7150,25 @@ static gboolean oe_linux_ui_key_pressed(
         oe_linux_ui_player_fullscreen(NULL, ui);
         return GDK_EVENT_STOP;
     }
+    if (ui->showing_game && ui->stage_shown && keyval == GDK_KEY_Escape && !bound && (state & shortcut_modifiers) == 0) {
+        if (ui->callbacks.game_closed != NULL) ui->callbacks.game_closed(ui->callbacks.context);
+        return GDK_EVENT_STOP;
+    }
     const gboolean gameplay_key = (state & shortcut_modifiers) == 0 && bound;
+    if (ui->showing_game && (state & shortcut_modifiers) == 0) {
+        GtkRoot *root = gtk_widget_get_root(gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(controller)));
+        GtkWidget *focus = root != NULL ? gtk_root_get_focus(root) : NULL;
+        const gboolean activates = keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter ||
+                                   keyval == GDK_KEY_ISO_Enter || keyval == GDK_KEY_space ||
+                                   keyval == GDK_KEY_KP_Space;
+        /* Open menus keep their keys; elsewhere outside the game, focus goes back to it. */
+        if (!oe_focus_in_game(ui, focus) &&
+            (focus == NULL || gtk_widget_get_ancestor(focus, GTK_TYPE_POPOVER) == NULL) &&
+            (gameplay_key || activates)) {
+            oe_game_take_focus(ui);
+            if (!gameplay_key) return GDK_EVENT_STOP;
+        }
+    }
     /* A key the game uses goes to the game alone; only other keys bring the HUD up. */
     if (ui->showing_game && !gameplay_key) oe_linux_ui_player_reveal_hud(ui);
     if (ui->showing_game && gameplay_key && ui->callbacks.key_event != NULL) {
@@ -6590,6 +7259,9 @@ static gboolean oe_linux_ui_close_requested(
     OELinuxUI *ui = user_data;
     (void)window;
 
+    /* On a phone the shell closes apps (swipe away in the switcher) and expects
+     * them gone: a running game is quick-saved without asking, then the app quits. */
+    if (ui->fullscreen_mobile) ui->shell_closing = TRUE;
     if (ui->callbacks.quit_requested != NULL) {
         ui->callbacks.quit_requested(ui->callbacks.context);
         return TRUE;
@@ -6597,6 +7269,212 @@ static gboolean oe_linux_ui_close_requested(
     /* The legacy owner performs its shutdown after run() returns. */
     g_application_quit(G_APPLICATION(ui->application));
     return FALSE;
+}
+
+/* The phone library under the game stage: laid out at no less than its own minimum
+ * and clipped, so it never stretches the stage past the screen. Not a scrolled
+ * window: GTK counts external scrollbars as scrollable, so one claims every drag
+ * (and latches touchpad scrolls) in the capture phase, before the grid, the sidebar
+ * or the bar's cover-size slider beneath it see them. */
+#define OE_TYPE_CLIP_BIN (oe_clip_bin_get_type())
+G_DECLARE_FINAL_TYPE(OEClipBin, oe_clip_bin, OE, CLIP_BIN, GtkWidget)
+struct _OEClipBin {
+    GtkWidget parent_instance;
+    GtkWidget *child;
+};
+G_DEFINE_FINAL_TYPE(OEClipBin, oe_clip_bin, GTK_TYPE_WIDGET)
+static void oe_clip_bin_measure(GtkWidget *widget, GtkOrientation orientation, int for_size,
+                                int *minimum, int *natural, int *minimum_baseline, int *natural_baseline) {
+    (void)widget; (void)orientation; (void)for_size;
+    *minimum = 0; *natural = 0;
+    *minimum_baseline = -1; *natural_baseline = -1;
+}
+static void oe_clip_bin_size_allocate(GtkWidget *widget, int width, int height, int baseline) {
+    (void)baseline;
+    GtkWidget *child = OE_CLIP_BIN(widget)->child;
+    if (child == NULL || !gtk_widget_should_layout(child)) return;
+    int min_width = 0, min_height = 0;
+    gtk_widget_measure(child, GTK_ORIENTATION_HORIZONTAL, -1, &min_width, NULL, NULL, NULL);
+    width = MAX(width, min_width);
+    gtk_widget_measure(child, GTK_ORIENTATION_VERTICAL, width, &min_height, NULL, NULL, NULL);
+    gtk_widget_allocate(child, width, MAX(height, min_height), -1, NULL);
+}
+static void oe_clip_bin_dispose(GObject *object) {
+    g_clear_pointer(&OE_CLIP_BIN(object)->child, gtk_widget_unparent);
+    G_OBJECT_CLASS(oe_clip_bin_parent_class)->dispose(object);
+}
+static void oe_clip_bin_class_init(OEClipBinClass *klass) {
+    G_OBJECT_CLASS(klass)->dispose = oe_clip_bin_dispose;
+    GTK_WIDGET_CLASS(klass)->measure = oe_clip_bin_measure;
+    GTK_WIDGET_CLASS(klass)->size_allocate = oe_clip_bin_size_allocate;
+}
+static void oe_clip_bin_init(OEClipBin *self) {
+    gtk_widget_set_overflow(GTK_WIDGET(self), GTK_OVERFLOW_HIDDEN);
+}
+static GtkWidget *oe_clip_bin_new(GtkWidget *child) {
+    OEClipBin *self = g_object_new(OE_TYPE_CLIP_BIN, NULL);
+    self->child = child;
+    gtk_widget_set_parent(child, GTK_WIDGET(self));
+    return GTK_WIDGET(self);
+}
+
+/* ── TV posture (openlator_tv.c) ─────────────────────────────────────────────
+ * The window's LumaContext says when the shell is in TV posture (`tv`, live). The
+ * TV stage then lies over the window's content; these are its links to the app. */
+static void oe_tv_cb_system(gpointer data, const char *system) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.library_selection_changed != NULL)
+        ui->callbacks.library_selection_changed(ui->callbacks.context,
+            system != NULL ? OE_LINUX_UI_LIBRARY_SYSTEM : OE_LINUX_UI_LIBRARY_ALL_GAMES, system);
+}
+static void oe_tv_cb_sort(gpointer data, guint mode) {
+    OELinuxUI *ui = data;
+    ui->sort_mode = mode;
+    ui->more_available = FALSE;
+    ui->more_pending = FALSE;
+    if (ui->callbacks.sort_changed != NULL) ui->callbacks.sort_changed(ui->callbacks.context, mode);
+    else {
+        g_ptr_array_sort_with_data(ui->games, oe_linux_ui_compare_games, GUINT_TO_POINTER(mode));
+        oe_linux_ui_sync_games(ui);
+        oe_tv_sync_games(ui);
+    }
+}
+static void oe_tv_cb_search(gpointer data, const char *query) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.search_changed != NULL) ui->callbacks.search_changed(ui->callbacks.context, query);
+}
+static void oe_tv_cb_play(gpointer data, const char *game, gboolean resume) {
+    OELinuxUI *ui = data;
+    (void)resume; /* the Continue question that follows is answered from it */
+    if (ui->callbacks.game_activated != NULL) ui->callbacks.game_activated(ui->callbacks.context, game);
+}
+static void oe_tv_cb_rate(gpointer data, const char *game, guint stars) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.game_action_requested != NULL)
+        ui->callbacks.game_action_requested(ui->callbacks.context, game, OE_LINUX_UI_GAME_SET_RATING, stars);
+}
+static void oe_tv_cb_load(gpointer data, const char *save) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.load_save_state_requested != NULL) ui->callbacks.load_save_state_requested(ui->callbacks.context, save);
+}
+static void oe_tv_cb_more(gpointer data) { oe_linux_ui_request_more(data); }
+static void oe_tv_cb_menu(gpointer data, OETvMenuAction action, gboolean value) {
+    OELinuxUI *ui = data;
+    switch (action) {
+    case OE_TV_MENU_PAUSE:
+        ui->auto_paused = FALSE;
+        ui->game_paused = value;
+        if (ui->callbacks.game_paused != NULL) ui->callbacks.game_paused(ui->callbacks.context, value);
+        break;
+    case OE_TV_MENU_SAVE: oe_linux_ui_player_save(NULL, ui); break;
+    case OE_TV_MENU_SCREENSHOT: oe_linux_ui_player_screenshot(NULL, ui); break;
+    case OE_TV_MENU_QUIT:
+        if (ui->callbacks.game_closed != NULL) ui->callbacks.game_closed(ui->callbacks.context);
+        break;
+    default: break;
+    }
+}
+static void oe_tv_cb_look(gpointer data, OETvLook look) {
+    OELinuxUI *ui = data;
+    ui->tv_look = (int)look;
+    if (ui->gl_area != NULL) gtk_gl_area_queue_render(ui->gl_area);
+}
+static void oe_tv_cb_capture(gpointer data, const char *system, const char *device, const char *control) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.control_capture_requested != NULL)
+        ui->callbacks.control_capture_requested(ui->callbacks.context, system, 0, device, control);
+}
+static void oe_tv_cb_bind(gpointer data, const char *system, const char *device, const char *control, guint keyval) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.control_binding_requested != NULL)
+        ui->callbacks.control_binding_requested(ui->callbacks.context, system, 0, device, control, keyval);
+}
+static void oe_tv_cb_reset(gpointer data, const char *system, const char *device) {
+    OELinuxUI *ui = data;
+    if (ui->callbacks.control_reset_requested != NULL) ui->callbacks.control_reset_requested(ui->callbacks.context, system, 0, device);
+}
+static void oe_tv_cb_leave(gpointer data) {
+    OELinuxUI *ui = data;
+    if (ui->window != NULL) gtk_window_minimize(GTK_WINDOW(ui->window)); /* back to the TV home */
+}
+static void oe_tv_sync_systems(OELinuxUI *ui) {
+    if (ui->tv == NULL || ui->systems == NULL) return;
+    OELinuxUISidebarItem *items = g_new0(OELinuxUISidebarItem, ui->systems->len + 1);
+    for (guint i = 0; i < ui->systems->len; i++) {
+        OESidebarItemCopy *c = g_ptr_array_index(ui->systems, i);
+        items[i] = (OELinuxUISidebarItem){c->identifier, c->name, c->icon_name, c->game_count};
+    }
+    oe_tv_set_systems(ui->tv, items, ui->systems->len);
+    g_free(items);
+}
+static void oe_tv_sync_games(OELinuxUI *ui) {
+    if (ui->tv == NULL || ui->games == NULL) return;
+    OELinuxUIGame *items = g_new0(OELinuxUIGame, ui->games->len + 1);
+    for (guint i = 0; i < ui->games->len; i++) {
+        OEGameCopy *c = g_ptr_array_index(ui->games, i);
+        items[i] = (OELinuxUIGame){c->identifier, c->title, c->system_name, c->artwork_path, c->rating, c->favorite,
+                                   c->last_played, c->last_played_timestamp};
+    }
+    oe_tv_set_games(ui->tv, items, ui->games->len, ui->game_total, ui->more_available);
+    g_free(items);
+}
+/* The running game's console: its controls on the first player's controller (a keyboard
+ * when no controller is connected), for the in-game menu's Controls row. */
+static void oe_tv_sync_controls(OELinuxUI *ui) {
+    if (ui->tv == NULL || ui->controls == NULL) return;
+    const char *system = ui->touch_system;
+    gboolean pad = FALSE;
+    const char *system_name = NULL;
+    for (guint i = 0; system && i < ui->controls->len; i++) {
+        OEControlCopy *c = g_ptr_array_index(ui->controls, i);
+        if (g_strcmp0(c->system_identifier, system) == 0 && c->player == 0 && c->device_kind != OE_LINUX_UI_INPUT_KEYBOARD) pad = TRUE;
+    }
+    OETvControl *rows = g_new0(OETvControl, ui->controls->len + 1);
+    guint n = 0;
+    for (guint i = 0; system && i < ui->controls->len; i++) {
+        OEControlCopy *c = g_ptr_array_index(ui->controls, i);
+        if (g_strcmp0(c->system_identifier, system) != 0 || c->player != 0) continue;
+        const gboolean keyboard = c->device_kind == OE_LINUX_UI_INPUT_KEYBOARD;
+        if (keyboard == pad) continue;
+        system_name = c->system_name;
+        rows[n++] = (OETvControl){c->control_identifier, c->control_label, c->binding_label, c->device_identifier, keyboard};
+    }
+    oe_tv_set_controls(ui->tv, system, system_name, rows, n);
+    g_free(rows);
+}
+static void oe_tv_posture_changed(GObject *context, GParamSpec *property, gpointer data) {
+    OELinuxUI *ui = data;
+    (void)property;
+    oe_tv_set_active(ui->tv, luma_context_get_tv(LUMA_CONTEXT(context)));
+    if (oe_tv_get_active(ui->tv) && ui->showing_game) oe_player_hud_shown(ui, FALSE);
+}
+static void oe_tv_attach(OELinuxUI *ui, GtkWidget *window) {
+    /* The TV stage replaces the kit's generic TV frame (title strip, island from the sidebar): the
+     * frame is removed before the content is wrapped, so the kit never moves the window's content. */
+    luma_window_set_tv_frame(GTK_WINDOW(window), NULL, NULL, NULL, NULL);
+    if (ui->stage_overlay != NULL) ui->tv_overlay = ui->stage_overlay;
+    else {
+        GtkWidget *content = adw_application_window_get_content(ADW_APPLICATION_WINDOW(window));
+        GtkWidget *overlay = gtk_overlay_new();
+        g_object_ref(content);
+        adw_application_window_set_content(ADW_APPLICATION_WINDOW(window), overlay);
+        gtk_overlay_set_child(GTK_OVERLAY(overlay), content);
+        g_object_unref(content);
+        ui->tv_overlay = overlay;
+    }
+    const OETvCallbacks callbacks = {
+        .data = ui, .select_system = oe_tv_cb_system, .sort = oe_tv_cb_sort, .search = oe_tv_cb_search,
+        .play = oe_tv_cb_play, .rate = oe_tv_cb_rate, .load_save = oe_tv_cb_load, .more = oe_tv_cb_more,
+        .menu = oe_tv_cb_menu, .look = oe_tv_cb_look, .capture = oe_tv_cb_capture, .bind_key = oe_tv_cb_bind,
+        .reset_controls = oe_tv_cb_reset, .leave = oe_tv_cb_leave,
+    };
+    ui->tv = oe_tv_new(GTK_WINDOW(window), GTK_OVERLAY(ui->tv_overlay),
+                       gtk_overlay_get_child(GTK_OVERLAY(ui->tv_overlay)), &callbacks);
+    oe_tv_set_sort(ui->tv, ui->sort_mode);
+    oe_tv_sync_systems(ui);
+    oe_tv_sync_games(ui);
+    g_signal_connect(ui->tv_context, "notify::tv", G_CALLBACK(oe_tv_posture_changed), ui);
+    oe_tv_set_active(ui->tv, luma_context_get_tv(ui->tv_context));
 }
 
 static void oe_linux_ui_build_window(OELinuxUI *ui) {
@@ -6607,7 +7485,7 @@ static void oe_linux_ui_build_window(OELinuxUI *ui) {
     ui->touch_mode=luma_context_get_input(context)==LUMA_INPUT_TOUCH;
     ui->window = GTK_APPLICATION_WINDOW(window);
     ui->luma_window = LUMA_APPLICATION_WINDOW(window);
-    g_object_unref(context);
+    ui->tv_context = context; /* the TV stage follows its posture */
     GtkWidget *root = luma_island_new(GTK_ORIENTATION_VERTICAL);
     oe_linux_ui_build_sidebar(ui);
     luma_application_window_set_frame(ui->luma_window, GTK_WIDGET(ui->navigation), root);
@@ -6616,7 +7494,9 @@ static void oe_linux_ui_build_window(OELinuxUI *ui) {
     ui->sidebar_toggle = LUMA_SIDEBAR_TOGGLE(toggle);
     luma_sidebar_toggle_set_drawer_below(ui->sidebar_toggle, 901);
     luma_sidebar_toggle_set_control_visible(ui->sidebar_toggle, FALSE);
-    if (!ui->fullscreen_mobile) luma_application_window_set_leading(ui->luma_window, toggle);
+    /* On a phone too: the toggle is what folds the sidebar into a drawer below
+     * 901 pt; without it the sidebar stays inline and the library outgrows the screen. */
+    luma_application_window_set_leading(ui->luma_window, toggle);
     GtkWidget *library = oe_linux_ui_build_library(ui);
 
     ui->window = GTK_APPLICATION_WINDOW(window);
@@ -6662,13 +7542,140 @@ static void oe_linux_ui_build_window(OELinuxUI *ui) {
      * Cover Flow fits itself to any height, so it sets nothing. */
     adw_application_window_add_breakpoint(ADW_APPLICATION_WINDOW(window),
         adw_breakpoint_new(adw_breakpoint_condition_parse("max-height: 650px")));
+    if (ui->fullscreen_mobile) {
+        /* Phone: games play in this window. The game page is a stage over the
+         * library; a skinned game's cover morphs into the skin's screen. */
+        GtkWidget *content = adw_application_window_get_content(ADW_APPLICATION_WINDOW(window));
+        GtkWidget *stage = gtk_overlay_new();
+        /* The library keeps its own minimum (clipped, as before) without stretching
+         * the stage past the screen: the player always gets exactly the window. */
+        g_object_ref(content);
+        adw_application_window_set_content(ADW_APPLICATION_WINDOW(window), stage);
+        gtk_overlay_set_child(GTK_OVERLAY(stage), oe_clip_bin_new(content));
+        g_object_unref(content);
+        ui->stage_overlay = stage;
+    }
+    oe_tv_attach(ui, window);
     oe_linux_ui_apply_status(ui, ui->status_message, ui->status_busy);
     oe_linux_ui_apply_error(ui, ui->error_message);
     oe_linux_ui_update_poll_callback(ui);
 }
 
+/* A swipe up from the bottom edge brings the in-game bar back. TRUE when it did. */
+static gboolean oe_stage_edge_swipe(OELinuxUI *ui, uintptr_t sequence, double y, int phase) {
+    const double height = gtk_widget_get_height(ui->stage);
+    if (phase == 0) {
+        ui->edge_swipe_active = y >= height - 24;
+        ui->edge_swipe_sequence = sequence;
+        ui->edge_swipe_y = y;
+        return FALSE;
+    }
+    if (!ui->edge_swipe_active || sequence != ui->edge_swipe_sequence) return FALSE;
+    if (phase == 2) {ui->edge_swipe_active = FALSE; return FALSE;}
+    if (ui->edge_swipe_y - y > 32) {
+        ui->edge_swipe_active = FALSE;
+        oe_linux_ui_player_reveal_hud(ui);
+        return TRUE;
+    }
+    return FALSE;
+}
+/* Touches on the stage go to the skin, except those that land on the in-game
+ * menu (the action center and its panels). */
+static gboolean oe_stage_event(GtkEventControllerLegacy *controller, GdkEvent *event, gpointer data) {
+    OELinuxUI *ui = data;
+    (void)controller;
+    GdkEventType type = gdk_event_get_event_type(event);
+    if (!oe_skin_active(ui) || ui->stage == NULL) return FALSE;
+    {
+        double ex, ey, tx = 0, ty = 0;
+        GtkNative *native = gtk_widget_get_native(ui->stage);
+        GdkEventSequence *s = gdk_event_get_event_sequence(event);
+        if (native != NULL && gdk_event_get_position(event, &ex, &ey)) {
+            gtk_native_get_surface_transform(native, &tx, &ty);
+            graphene_point_t in = GRAPHENE_POINT_INIT((float)(ex - tx), (float)(ey - ty)), out;
+            int phase = type == GDK_TOUCH_BEGIN || type == GDK_BUTTON_PRESS ? 0
+                      : type == GDK_TOUCH_UPDATE || type == GDK_MOTION_NOTIFY ? 1 : 2;
+            if (gtk_widget_compute_point(GTK_WIDGET(native), ui->stage, &in, &out) &&
+                oe_stage_edge_swipe(ui, GPOINTER_TO_SIZE(s), out.y, phase)) {
+                /* The skin had this finger: let it go before the bar comes up. */
+                oe_skin_view_reset_input(OE_SKIN_VIEW(ui->skin_view));
+                return TRUE;
+            }
+        }
+    }
+    if (type == GDK_TOUCH_BEGIN || type == GDK_BUTTON_PRESS) {
+        double x, y, sx = 0, sy = 0;
+        GtkNative *native = gtk_widget_get_native(ui->stage);
+        if (native != NULL && gdk_event_get_position(event, &x, &y)) {
+            gtk_native_get_surface_transform(native, &sx, &sy);
+            graphene_point_t in = GRAPHENE_POINT_INIT((float)(x - sx), (float)(y - sy)), out;
+            if (gtk_widget_compute_point(GTK_WIDGET(native), ui->stage, &in, &out)) {
+                for (GtkWidget *w = gtk_widget_pick(ui->stage, out.x, out.y, GTK_PICK_DEFAULT); w && w != ui->stage; w = gtk_widget_get_parent(w)) {
+                    if (w == ui->skin_view || w == ui->game_viewport) break;
+                    if (LUMA_IS_ACTION_CENTER(w) || GTK_IS_BUTTON(w) || GTK_IS_RANGE(w) || gtk_widget_has_css_class(w, "lumaui-bar-panel")) {
+                        if (oe_skin_view_debug_touch())
+                            g_printerr("openlator touch: x=%.0f y=%.0f went to the in-game menu (%s)\n", out.x, out.y, G_OBJECT_TYPE_NAME(w));
+                        return FALSE;
+                    }
+                }
+            }
+        }
+    }
+    if (!oe_skin_view_event(OE_SKIN_VIEW(ui->skin_view), event)) return FALSE;
+    /* Ours from the first event: no ancestor gesture may hold or take it. */
+    oe_skin_view_claim(ui->stage_claimer, event);
+    if ((type == GDK_TOUCH_BEGIN || type == GDK_BUTTON_PRESS) && ui->player_actions != NULL &&
+        !gtk_widget_has_css_class(GTK_WIDGET(ui->player_actions), "oe-hud-hidden")) {
+        /* Playing again: the in-game bar tucks away at once. */
+        g_clear_handle_id(&ui->player_hud_hide_source_id, g_source_remove);
+        oe_player_hud_shown(ui, FALSE);
+    }
+    return TRUE;
+}
 static void oe_linux_ui_build_player(OELinuxUI *ui) {
-    if (ui->player_window!=NULL) return;
+    if (ui->player_window!=NULL || ui->stage!=NULL) return;
+    if (ui->stage_overlay == NULL && oe_tv_get_active(ui->tv)) ui->stage_overlay = ui->tv_overlay; /* a TV plays in its window */
+    if (ui->stage_overlay != NULL) {
+        /* The skin is the whole screen under the game page, whose picture and
+         * buttons step aside for it; the page keeps the in-game menu on top. */
+        GtkWidget *game = oe_linux_ui_build_game_page(ui);
+        GtkWidget *page = gtk_overlay_new();
+        gtk_overlay_set_child(GTK_OVERLAY(page), oe_skin_ensure_view(ui));
+        gtk_overlay_add_overlay(GTK_OVERLAY(page), game);
+        /* The tucked in-game bar: a small handle at the foot of the screen, below the
+         * skins' controls (they keep clear of the bottom 34 pt). */
+        GtkWidget *handle = gtk_button_new();
+        gtk_widget_add_css_class(handle, "oe-hud-handle");
+        gtk_widget_set_halign(handle, GTK_ALIGN_CENTER);
+        gtk_widget_set_valign(handle, GTK_ALIGN_END);
+        gtk_widget_set_size_request(handle, 72, 22);
+        gtk_widget_set_margin_bottom(handle, 6);
+        gtk_widget_set_tooltip_text(handle, "Show game menu");
+        gtk_accessible_update_property(GTK_ACCESSIBLE(handle), GTK_ACCESSIBLE_PROPERTY_LABEL, "Show game menu", -1);
+        gtk_widget_set_visible(handle, FALSE);
+        g_signal_connect(handle, "clicked", G_CALLBACK(oe_hud_handle_clicked), ui);
+        gtk_overlay_add_overlay(GTK_OVERLAY(page), handle);
+        ui->hud_handle = handle;
+        ui->stage_claimer = oe_skin_view_claimer_new();
+        gtk_widget_add_controller(page, ui->stage_claimer);
+        GtkEventController *touch = gtk_event_controller_legacy_new();
+        gtk_event_controller_set_propagation_phase(touch, GTK_PHASE_CAPTURE);
+        g_signal_connect(touch, "event", G_CALLBACK(oe_stage_event), ui);
+        gtk_widget_add_controller(page, touch);
+        gtk_widget_add_css_class(page, "oe-stage");
+        gtk_widget_set_visible(page, FALSE);
+        gtk_overlay_add_overlay(GTK_OVERLAY(ui->stage_overlay), page);
+        oe_tv_raise(ui->tv);
+        GtkEventController *keys = gtk_event_controller_key_new();
+        gtk_event_controller_set_propagation_phase(keys, GTK_PHASE_CAPTURE);
+        g_signal_connect(keys, "key-pressed", G_CALLBACK(oe_linux_ui_key_pressed), ui);
+        g_signal_connect(keys, "key-released", G_CALLBACK(oe_linux_ui_key_released), ui);
+        gtk_widget_add_controller(page, keys);
+        g_signal_connect(ui->window, "notify::is-active", G_CALLBACK(oe_linux_ui_player_presence_changed), ui);
+        g_signal_connect(ui->window, "notify::suspended", G_CALLBACK(oe_linux_ui_player_presence_changed), ui);
+        ui->stage = page;
+        return;
+    }
     LumaContext *player_context = luma_context_new_from_environment();
     GtkWidget *player = oe_application_window_new(ui->application, player_context);
     g_object_unref(player_context);
@@ -6718,6 +7725,7 @@ static void oe_linux_ui_build_player(OELinuxUI *ui) {
     g_signal_connect(key_controller, "key-released",
                      G_CALLBACK(oe_linux_ui_key_released), ui);
     gtk_widget_add_controller(player, key_controller);
+    g_signal_connect(player, "notify::focus-widget", G_CALLBACK(oe_player_focus_changed), ui);
     gtk_widget_set_visible(player, FALSE);
 }
 
@@ -6743,8 +7751,9 @@ static void oe_linux_ui_apply_page(OELinuxUI *ui, gboolean game, const char *tit
     if (!game) {
         oe_touch_controls_reset(ui->touch_controls);
         if (ui->player_window!=NULL) gtk_widget_set_visible(GTK_WIDGET(ui->player_window),FALSE);
+        oe_stage_hide(ui);
         if (ui->window!=NULL) gtk_window_present(GTK_WINDOW(ui->window));
-    }
+    } else if (ui->stage != NULL) oe_stage_show(ui);
     if (ui->player_window != NULL) {
         const char *subtitle = ui->game_subtitle != NULL ? ui->game_subtitle : ui->game_title;
         luma_application_window_set_identity(ui->player_window, "OpenLator", subtitle,
@@ -6753,12 +7762,44 @@ static void oe_linux_ui_apply_page(OELinuxUI *ui, gboolean game, const char *tit
     if (game && ui->player_window != NULL) {
         gtk_window_present(GTK_WINDOW(ui->player_window));
         oe_linux_ui_player_reveal_hud(ui);
-    }
+        oe_game_take_focus(ui);
+    } else if (game && ui->stage != NULL && !oe_skin_active(ui)) oe_linux_ui_player_reveal_hud(ui);
     if (game && ui->gl_area != NULL) {
         gtk_gl_area_queue_render(ui->gl_area);
     }
+    oe_tv_game_shown(ui->tv, game, title, ui->touch_system);
 }
 
+/* The busy toast ("Finding cover art...") is placed above the bar once, when shown,
+ * and takes touches. Over a grown bar it sat on the panel, on the View panel's
+ * cover-size slider, and swallowed drags there; it steps aside while a panel is
+ * open and comes back above the folded bar. */
+static LumaActionCenter *oe_status_bar(OELinuxUI *ui) {
+    return ui->showing_game ? ui->player_actions : ui->library_actions;
+}
+static void oe_busy_toast_show(OELinuxUI *ui) {
+    LumaToast *old=g_weak_ref_get(&ui->busy_toast);
+    if(old){luma_toast_dismiss(old);g_object_unref(old);g_weak_ref_set(&ui->busy_toast,NULL);}
+    GtkWidget *where=ui->showing_game ? ui->player_toast_overlay : ui->toast_overlay;
+    LumaActionCenter *bar=oe_status_bar(ui);
+    if(!where || !ui->status_busy || !ui->status_message || !ui->status_message[0]) return;
+    if(bar && luma_action_center_get_grown(bar)) return;
+    g_weak_ref_set(&ui->busy_toast,luma_toast_show_busy(where,ui->status_message));
+}
+static gboolean oe_busy_toast_return(gpointer data) {
+    OELinuxUI *ui=data;
+    ui->busy_toast_source=0;
+    oe_busy_toast_show(ui);
+    return G_SOURCE_REMOVE;
+}
+static void oe_bar_grown_changed(LumaActionCenter *bar, const char *key, gpointer data) {
+    OELinuxUI *ui=data;
+    if(bar!=oe_status_bar(ui)) return;
+    g_clear_handle_id(&ui->busy_toast_source,g_source_remove);
+    if(key) oe_busy_toast_show(ui); /* dismisses it */
+    /* Placed once the folded bar has its resting size. */
+    else ui->busy_toast_source=g_timeout_add(300,oe_busy_toast_return,ui);
+}
 static void oe_linux_ui_apply_status(
     OELinuxUI *ui,
     const char *message,
@@ -6771,10 +7812,10 @@ static void oe_linux_ui_apply_status(
     if(old){luma_toast_dismiss(old);g_object_unref(old);g_weak_ref_set(&ui->busy_toast,NULL);}
     GtkWidget *where=ui->showing_game ? ui->player_toast_overlay : ui->toast_overlay;
     if(!where || !copy || !copy[0])return;
-    if(busy) {
-        LumaToast *toast=luma_toast_show_busy(where,copy);
-        g_weak_ref_set(&ui->busy_toast,toast);
-    } else luma_toast_show(where,copy,"done");
+    /* The bar is saying "Saved" itself: no second word for the same thing. */
+    if(!busy && ui->showing_game && ui->save_feedback_id != 0)return;
+    if(busy) oe_busy_toast_show(ui);
+    else luma_toast_show(where,copy,"done");
 }
 
 static void oe_linux_ui_apply_error(OELinuxUI *ui, const char *message) {
@@ -6785,6 +7826,12 @@ static void oe_linux_ui_apply_error(OELinuxUI *ui, const char *message) {
     g_free(ui->error_message);
     ui->error_message = message_copy;
     if (ui->error_revealer != NULL) gtk_revealer_set_reveal_child(ui->error_revealer, FALSE);
+    if (ui->save_pending && message_copy != NULL && message_copy[0] != '\0') {
+        /* A save that failed says so where it was asked for. */
+        ui->save_pending = FALSE;
+        g_clear_object(&ui->save_thumbnail);
+        oe_player_bar_notice(ui, "circle-alert", "{}", "Couldn't save", NULL);
+    }
     if (!fresh || message_copy == NULL || message_copy[0] == '\0') return;
     GtkWidget *where = ui->showing_game ? ui->player_toast_overlay : ui->toast_overlay;
     if (where != NULL) luma_toast_show(where, message_copy, "error");
@@ -6835,6 +7882,7 @@ static gboolean oe_linux_ui_execute_command(gpointer user_data) {
             break;
         case OE_UI_COMMAND_GAME_PAUSED:
             ui->game_paused = command->flag;
+            oe_tv_game_paused(ui->tv, command->flag);
             if (ui->player_pause_button != NULL) {
                 g_signal_handlers_block_by_func(ui->player_pause_button,
                     oe_linux_ui_player_pause, ui);
@@ -7135,6 +8183,7 @@ int oe_linux_ui_show_launch_prompt(OELinuxUI *ui, const char *title, const char 
     if (fresh) {
         GtkEventController *keys = gtk_event_controller_key_new();
         g_signal_connect(keys, "key-pressed", G_CALLBACK(oe_prompt_key), ui);
+        oe_sheet_clear_status(ui->prompt, GTK_WINDOW(ui->window));
         luma_window_present_sheet(GTK_WINDOW(ui->window), ui->prompt, keys);
         g_object_unref(keys);
         gtk_window_present(GTK_WINDOW(ui->window));
@@ -7255,17 +8304,369 @@ size_t oe_linux_ui_copy_frame(OELinuxUI *ui, uint8_t *destination, size_t capaci
 const char *oe_linux_ui_key_name(uint32_t keyval) {return oe_linux_ui_key_label(keyval);}
 
 
+/* ---------- Phone stage ---------- */
+static GtkWidget *oe_player_host(OELinuxUI *ui) {
+    if (ui->player_window != NULL) return GTK_WIDGET(ui->player_window);
+    if (ui->stage != NULL && ui->window != NULL) return GTK_WIDGET(ui->window);
+    return NULL;
+}
+static gboolean oe_is_player_window(OELinuxUI *ui, GtkWindow *window) {
+    if (window == NULL) return FALSE;
+    if (ui->player_window != NULL && window == GTK_WINDOW(ui->player_window)) return TRUE;
+    return ui->stage_shown && window == GTK_WINDOW(ui->window);
+}
+static void oe_stage_hidden(gpointer data) {
+    OELinuxUI *ui = data;
+    if (ui->stage == NULL || ui->showing_game) return;
+    gtk_widget_set_visible(ui->stage, FALSE);
+    if (ui->skin_clear_pending && ui->skin_view != NULL) {
+        ui->skin_clear_pending = FALSE;
+        ui->skin_set = FALSE;
+        oe_skin_view_set_skin(OE_SKIN_VIEW(ui->skin_view), NULL, 0);
+        oe_skin_apply_mode(ui);
+    }
+    if (ui->window != NULL) gtk_widget_child_focus(GTK_WIDGET(ui->games_content_stack), GTK_DIR_TAB_FORWARD);
+}
+static void oe_stage_show(OELinuxUI *ui) {
+    if (ui->stage == NULL) return;
+    oe_skin_apply_mode(ui);
+    oe_linux_ui_refresh_touch(ui);
+    if (ui->stage_shown) return;
+    ui->stage_shown = TRUE;
+    gtk_widget_set_visible(ui->stage, TRUE);
+    if (oe_skin_active(ui)) {
+        oe_skin_view_morph(OE_SKIN_VIEW(ui->skin_view), TRUE, ui->morph_has_source ? &ui->morph_source : NULL,
+                           ui->morph_cover, NULL, NULL);
+        gtk_widget_grab_focus(ui->skin_view);
+        if (oe_skin_view_debug_touch()) oe_skin_view_dump_ancestors(ui->skin_view);
+        if (ui->player_actions != NULL) {
+            g_clear_handle_id(&ui->player_hud_hide_source_id, g_source_remove);
+            oe_player_hud_shown(ui, FALSE);
+        }
+    } else oe_game_take_focus(ui);
+}
+static void oe_stage_hide(OELinuxUI *ui) {
+    if (ui->stage == NULL || !ui->stage_shown) return;
+    ui->stage_shown = FALSE;
+    if (oe_skin_active(ui) && gtk_widget_get_mapped(ui->skin_view)) {
+        oe_skin_view_reset_input(OE_SKIN_VIEW(ui->skin_view));
+        oe_skin_view_morph(OE_SKIN_VIEW(ui->skin_view), FALSE, ui->morph_has_source ? &ui->morph_source : NULL,
+                           ui->morph_cover, G_CALLBACK(oe_stage_hidden), ui);
+    } else oe_stage_hidden(ui);
+}
+
+void oe_linux_ui_set_skin(OELinuxUI *ui, const OELinuxUISkin *skin, uint64_t generation) {
+    if (ui == NULL || g_atomic_int_get(&ui->destroying)) {
+        if (skin != NULL && skin->destroy != NULL) skin->destroy(skin->renderer);
+        return;
+    }
+    g_assert(g_thread_self() == ui->owner_thread);
+    GtkWidget *view = oe_skin_ensure_view(ui);
+    /* While the stage morphs back to the library, the old skin stays until it is gone. */
+    if (skin == NULL && ui->stage != NULL && gtk_widget_get_visible(ui->stage) && !ui->stage_shown) {
+        ui->skin_clear_pending = TRUE;
+        return;
+    }
+    ui->skin_clear_pending = FALSE;
+    ui->skin_set = skin != NULL;
+    ui->skin_generation = generation;
+    oe_skin_view_set_skin(OE_SKIN_VIEW(view), skin, generation);
+    oe_skin_apply_mode(ui);
+    oe_linux_ui_refresh_touch(ui);
+}
+
+static void oe_skin_editor_command(void *context, uint32_t command, const char *target, const char *key, const char *text, double x, double y) {
+    oe_skin_command(context, command, target, key, text, x, y);
+}
+static gboolean oe_skin_editor_close_request(GtkWindow *window, gpointer data) {
+    (void)window;
+    oe_skin_command(data, OE_LINUX_UI_SKIN_EDIT_CLOSE, NULL, NULL, NULL, 0, 0);
+    return TRUE;
+}
+static void oe_skin_editor_breakpoint(AdwBreakpoint *breakpoint, gpointer data, gboolean applied) {
+    OELinuxUI *ui = data;
+    (void)breakpoint;
+    if (ui->skin_editor != NULL) oe_skin_editor_set_narrow(ui->skin_editor, applied);
+}
+static void oe_skin_editor_applied(AdwBreakpoint *breakpoint, gpointer data) {oe_skin_editor_breakpoint(breakpoint, data, TRUE);}
+static void oe_skin_editor_unapplied(AdwBreakpoint *breakpoint, gpointer data) {oe_skin_editor_breakpoint(breakpoint, data, FALSE);}
+void oe_linux_ui_set_skin_editor(OELinuxUI *ui, const OELinuxUISkinEditor *editor) {
+    if (ui == NULL || g_atomic_int_get(&ui->destroying)) {
+        if (editor != NULL && editor->skin != NULL && editor->skin->destroy != NULL) editor->skin->destroy(editor->skin->renderer);
+        return;
+    }
+    g_assert(g_thread_self() == ui->owner_thread);
+    if (editor == NULL || !editor->open) {
+        if (editor != NULL && editor->skin != NULL && editor->skin->destroy != NULL) editor->skin->destroy(editor->skin->renderer);
+        if (ui->skin_editor_window != NULL) gtk_window_destroy(GTK_WINDOW(ui->skin_editor_window));
+        ui->skin_editor_window = NULL;
+        ui->skin_editor = NULL;
+        return;
+    }
+    if (ui->skin_editor_window == NULL) {
+        LumaContext *context = luma_context_new_from_environment();
+        GtkWidget *window = luma_application_window_new(ui->application, context);
+        g_object_unref(context);
+        luma_application_window_set_identity(LUMA_APPLICATION_WINDOW(window), "OpenLator", "Skin Editor", ui->icon_name);
+        gtk_window_set_default_size(GTK_WINDOW(window), 900, 720);
+        gtk_widget_set_size_request(window, 360, 480);
+        ui->skin_editor = oe_skin_editor_new(oe_skin_editor_command, ui);
+        luma_application_window_set_body(LUMA_APPLICATION_WINDOW(window), ui->skin_editor);
+        AdwBreakpoint *narrow = adw_breakpoint_new(adw_breakpoint_condition_parse("max-width: 600px"));
+        g_signal_connect(narrow, "apply", G_CALLBACK(oe_skin_editor_applied), ui);
+        g_signal_connect(narrow, "unapply", G_CALLBACK(oe_skin_editor_unapplied), ui);
+        adw_application_window_add_breakpoint(ADW_APPLICATION_WINDOW(window), narrow);
+        if (ui->fullscreen_mobile) oe_skin_editor_set_narrow(ui->skin_editor, TRUE);
+        g_signal_connect(window, "close-request", G_CALLBACK(oe_skin_editor_close_request), ui);
+        GtkWindow *parent = GTK_WINDOW(ui->settings_window != NULL && gtk_widget_get_visible(GTK_WIDGET(ui->settings_window)) ? GTK_WIDGET(ui->settings_window) : GTK_WIDGET(ui->window));
+        gtk_window_set_transient_for(GTK_WINDOW(window), parent);
+        ui->skin_editor_window = window;
+        gtk_window_present(GTK_WINDOW(window));
+    }
+    oe_skin_editor_update(ui->skin_editor, editor);
+}
+void oe_linux_ui_copy_text(OELinuxUI *ui, const char *text) {
+    if (ui == NULL || g_atomic_int_get(&ui->destroying) || text == NULL) return;
+    GdkDisplay *display = gdk_display_get_default();
+    if (display != NULL) gdk_clipboard_set_text(gdk_display_get_clipboard(display), text);
+}
+int oe_linux_ui_skin_state(OELinuxUI *ui, OELinuxUISkinState *state) {
+    if (ui == NULL || state == NULL || ui->skin_view == NULL) return 0;
+    memset(state, 0, sizeof(*state));
+    OESkinViewState view;
+    oe_skin_view_get_state(OE_SKIN_VIEW(ui->skin_view), &view);
+    state->active = oe_skin_active(ui) && ui->stage_shown;
+    state->landscape = view.landscape;
+    state->rendered = view.rendered;
+    state->progress = view.progress;
+    state->render_ms = view.render_ms;
+    state->renders = view.renders;
+    state->pressed = view.pressed;
+    state->width = view.width;
+    state->height = view.height;
+    state->lcd_x = view.lcd_x; state->lcd_y = view.lcd_y;
+    state->lcd_width = view.lcd_width; state->lcd_height = view.lcd_height;
+    state->editor_open = ui->skin_editor_window != NULL;
+    state->touch_events = view.touch_events;
+    state->event_delay_ms = view.event_delay_ms;
+    /* In window coordinates, like the synthetic touches. */
+    graphene_point_t out;
+    if (ui->window != NULL && gtk_widget_compute_point(ui->skin_view, GTK_WIDGET(ui->window),
+            &GRAPHENE_POINT_INIT((float)view.lcd_x, (float)view.lcd_y), &out)) {
+        state->lcd_x = out.x; state->lcd_y = out.y;
+    }
+    return 1;
+}
+int oe_linux_ui_skin_touch(OELinuxUI *ui, uint32_t finger, double x, double y, int phase) {
+    if (ui == NULL || ui->skin_view == NULL || ui->window == NULL || !oe_skin_active(ui)) return 0;
+    graphene_point_t out;
+    if (!gtk_widget_compute_point(GTK_WIDGET(ui->window), ui->skin_view, &GRAPHENE_POINT_INIT((float)x, (float)y), &out)) return 0;
+    oe_skin_view_touch(OE_SKIN_VIEW(ui->skin_view), 1000 + finger, out.x, out.y, phase);
+    return 1;
+}
+int oe_linux_ui_skin_save_png(OELinuxUI *ui, const char *path) {
+    if (ui == NULL || path == NULL) return 0;
+    GtkWidget *view = ui->skin_editor != NULL ? GTK_WIDGET(oe_skin_editor_get_view(ui->skin_editor)) : ui->skin_view;
+    return view != NULL && oe_skin_view_save_png(OE_SKIN_VIEW(view), path);
+}
+int oe_linux_ui_answer_sheet_for_test(OELinuxUI *ui, int answer) {
+    if (ui == NULL || ui->window == NULL) return 0;
+    LumaSaveSheet *sheet = luma_save_sheet_get_for_window(GTK_WINDOW(ui->window));
+    if (sheet == NULL || !luma_save_sheet_get_open(sheet)) return 0;
+    if (answer == 0) luma_save_sheet_activate_cancel(sheet);
+    else if (answer == 1) luma_save_sheet_activate_primary(sheet);
+    else if (answer == 3) luma_save_sheet_activate_discard(sheet);
+    else {
+        GtkWidget *start_over = oe_find_labelled(luma_save_sheet_get_card(sheet), "Start Over");
+        if (start_over == NULL) start_over = oe_find_labelled(GTK_WIDGET(ui->window), "Start Over");
+        if (start_over == NULL) return 0;
+        g_signal_emit_by_name(start_over, "clicked");
+    }
+    return 1;
+}
+int oe_linux_ui_close_for_test(OELinuxUI *ui) {
+    if (ui == NULL || ui->window == NULL) return 0;
+    /* What GTK does when the compositor asks the window to close. */
+    gtk_window_close(GTK_WINDOW(ui->window));
+    return 1;
+}
+int oe_linux_ui_resize_for_test(OELinuxUI *ui, int width, int height) {
+    if (ui != NULL && ui->window != NULL && width == -1 && height == -1) {
+        /* The whole screen, as a phone shell gives it (real-touch tests under a compositor). */
+        gtk_window_fullscreen(GTK_WINDOW(ui->window));
+        return 1;
+    }
+    if (ui == NULL || ui->window == NULL || width < 1 || height < 1) return 0;
+    GtkWindow *window = GTK_WINDOW(ui->window);
+    gtk_widget_set_size_request(GTK_WIDGET(window), MIN(width, 360), MIN(height, 294));
+    gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+    gtk_window_set_default_size(window, width, height);
+    gtk_window_present(window);
+    /* Without a window manager an X11 window keeps its size; ask the server
+     * directly (looked up at run time, so other backends are unaffected). */
+    GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(window));
+    if (surface != NULL && strstr(G_OBJECT_TYPE_NAME(surface), "X11") != NULL) {
+        void *(*xdisplay)(GdkDisplay *) = (void *(*)(GdkDisplay *))dlsym(RTLD_DEFAULT, "gdk_x11_display_get_xdisplay");
+        unsigned long (*xid)(GdkSurface *) = (unsigned long (*)(GdkSurface *))dlsym(RTLD_DEFAULT, "gdk_x11_surface_get_xid");
+        int (*resize)(void *, unsigned long, unsigned, unsigned) = (int (*)(void *, unsigned long, unsigned, unsigned))dlsym(RTLD_DEFAULT, "XResizeWindow");
+        int (*flush)(void *) = (int (*)(void *))dlsym(RTLD_DEFAULT, "XFlush");
+        if (xdisplay && xid && resize && flush) {
+            void *display = xdisplay(gdk_surface_get_display(surface));
+            int scale = gdk_surface_get_scale_factor(surface);
+            resize(display, xid(surface), (unsigned)(width * scale), (unsigned)(height * scale));
+            flush(display);
+        }
+    }
+    return 1;
+}
+int oe_linux_ui_library_layout(OELinuxUI *ui, int *minimum, int *width, int *height) {
+    if (ui == NULL || ui->window == NULL) return 0;
+    GtkWidget *content = adw_application_window_get_content(ADW_APPLICATION_WINDOW(ui->window));
+    if (ui->stage_overlay != NULL) content = OE_CLIP_BIN(gtk_overlay_get_child(GTK_OVERLAY(ui->stage_overlay)))->child;
+    if (content == NULL) return 0;
+    int min = 0;
+    gtk_widget_measure(content, GTK_ORIENTATION_HORIZONTAL, -1, &min, NULL, NULL, NULL);
+    GtkWidget *frame = ui->stage_overlay != NULL ? ui->stage_overlay : content;
+    if (minimum) *minimum = min;
+    if (width) *width = gtk_widget_get_width(frame);
+    if (height) *height = gtk_widget_get_height(frame);
+    return 1;
+}
+static gboolean oe_has_words(GtkWidget *widget, const char *text) {
+    for (GtkWidget *c = gtk_widget_get_first_child(widget); c != NULL; c = gtk_widget_get_next_sibling(c)) {
+        if (GTK_IS_LABEL(c) && g_strcmp0(gtk_label_get_text(GTK_LABEL(c)), text) == 0) return TRUE;
+        if (oe_has_words(c, text)) return TRUE;
+    }
+    return FALSE;
+}
+static GtkWidget *oe_find_labelled(GtkWidget *widget, const char *text) {
+    if (widget == NULL || !gtk_widget_get_mapped(widget)) return NULL;
+    if (g_strcmp0(gtk_widget_get_tooltip_text(widget), text) == 0) return widget;
+    if (GTK_IS_BUTTON(widget) && oe_has_words(widget, text)) return widget;
+    for (GtkWidget *c = gtk_widget_get_first_child(widget); c != NULL; c = gtk_widget_get_next_sibling(c)) {
+        GtkWidget *found = oe_find_labelled(c, text);
+        if (found != NULL) return found;
+    }
+    return NULL;
+}
+int oe_linux_ui_widget_point(OELinuxUI *ui, const char *text, double *x, double *y) {
+    if (ui == NULL || ui->window == NULL || text == NULL) return 0;
+    GtkWidget *found = oe_find_labelled(GTK_WIDGET(ui->window), text);
+    graphene_rect_t bounds;
+    if (found == NULL || !gtk_widget_compute_bounds(found, GTK_WIDGET(ui->window), &bounds)) return 0;
+    *x = bounds.origin.x + bounds.size.width / 2;
+    *y = bounds.origin.y + bounds.size.height / 2;
+    return 1;
+}
+static void oe_count_labels(GtkWidget *widget, OELinuxUIPhoneBar *bar) {
+    for (GtkWidget *c = gtk_widget_get_first_child(widget); c != NULL; c = gtk_widget_get_next_sibling(c)) {
+        if (!gtk_widget_get_mapped(c)) continue;
+        if (GTK_IS_LABEL(c) && gtk_label_get_text(GTK_LABEL(c))[0] != '\0') {
+            int natural = 0;
+            gtk_widget_measure(c, GTK_ORIENTATION_HORIZONTAL, -1, NULL, &natural, NULL, NULL);
+            /* An ellipsis, or less room than the words need, both cut a label short. */
+            gboolean cut = pango_layout_is_ellipsized(gtk_label_get_layout(GTK_LABEL(c))) ||
+                (gtk_label_get_ellipsize(GTK_LABEL(c)) != PANGO_ELLIPSIZE_NONE &&
+                 gtk_widget_get_width(c) + 1 < natural);
+            bar->labels++;
+            if (cut) bar->truncated_labels++;
+        }
+        oe_count_labels(c, bar);
+    }
+}
+int oe_linux_ui_phone_bar(OELinuxUI *ui, OELinuxUIPhoneBar *bar) {
+    if (ui == NULL || ui->window == NULL || bar == NULL) return 0;
+    memset(bar, 0, sizeof(*bar));
+    GtkWidget *window = GTK_WIDGET(ui->window);
+    bar->window_width = gtk_widget_get_width(window);
+    const gboolean playing = ui->stage != NULL && gtk_widget_get_visible(ui->stage);
+    GtkWidget *center = GTK_WIDGET(playing ? ui->player_actions : ui->library_actions);
+    graphene_rect_t bounds;
+    if (center != NULL && gtk_widget_get_mapped(center) && gtk_widget_compute_bounds(center, window, &bounds)) {
+        bar->bar_x = bounds.origin.x;
+        bar->bar_width = bounds.size.width;
+        oe_count_labels(center, bar);
+    }
+    /* View controls: the island's one button, the bar's mode switch, a size slider. */
+    GtkWidget *controls[] = {oe_find_labelled(window, "View"), ui->view_modes ? GTK_WIDGET(ui->view_modes) : NULL, ui->zoom_scale};
+    for (guint i = 0; i < G_N_ELEMENTS(controls); i++)
+        if (controls[i] != NULL && gtk_widget_get_mapped(controls[i]) && gtk_widget_get_child_visible(controls[i])) bar->view_controls++;
+    if (ui->player_actions != NULL)
+        bar->hud_shown = gtk_widget_get_mapped(GTK_WIDGET(ui->player_actions)) &&
+                         !gtk_widget_has_css_class(GTK_WIDGET(ui->player_actions), "oe-hud-hidden");
+    bar->hud_handle = ui->hud_handle != NULL && gtk_widget_get_mapped(ui->hud_handle);
+    bar->grown = center != NULL && luma_action_center_get_grown(LUMA_ACTION_CENTER(center)) != NULL;
+    const char *sections[] = {"library", "states", "screenshots", "homebrew"}, *views[] = {"grid", "flow", "list"};
+    for (int i = 0; i < 4; i++) if (ui->section_modes && g_strcmp0(luma_mode_switch_get_current(ui->section_modes), sections[i]) == 0) bar->section = i;
+    for (int i = 0; i < 3; i++) if (ui->view_modes && g_strcmp0(luma_mode_switch_get_current(ui->view_modes), views[i]) == 0) bar->view = i;
+    bar->notice = ui->save_feedback_id != 0;
+    bar->paused = ui->game_paused;
+    return 1;
+}
+int oe_linux_ui_first_game_point(OELinuxUI *ui, double *x, double *y) {
+    if (ui == NULL || ui->window == NULL || ui->grid_view == NULL || !gtk_widget_get_mapped(GTK_WIDGET(ui->grid_view))) return 0;
+    for (GtkWidget *c = gtk_widget_get_first_child(GTK_WIDGET(ui->grid_view)); c != NULL; c = gtk_widget_get_next_sibling(c)) {
+        graphene_rect_t bounds;
+        if (!gtk_widget_get_mapped(c) || !gtk_widget_compute_bounds(c, GTK_WIDGET(ui->window), &bounds) || bounds.size.width < 8) continue;
+        /* The cover, not its caption: a third of the way down the cell. */
+        *x = bounds.origin.x + bounds.size.width / 2;
+        *y = bounds.origin.y + bounds.size.height / 3;
+        return 1;
+    }
+    return 0;
+}
+int oe_linux_ui_save_window_png(OELinuxUI *ui, const char *path) {
+    if (ui == NULL || ui->window == NULL || path == NULL) return 0;
+    GtkWidget *widget = GTK_WIDGET(ui->window);
+    GdkPaintable *paintable = gtk_widget_paintable_new(widget);
+    double scale = gdk_surface_get_scale(gtk_native_get_surface(GTK_NATIVE(widget)));
+    int w = gtk_widget_get_width(widget), h = gtk_widget_get_height(widget);
+    GtkSnapshot *snapshot = gtk_snapshot_new();
+    gtk_snapshot_scale(snapshot, (float)scale, (float)scale);
+    gdk_paintable_snapshot(paintable, snapshot, w, h);
+    GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+    gboolean saved = FALSE;
+    if (node != NULL) {
+        GdkTexture *texture = gsk_renderer_render_texture(gtk_native_get_renderer(GTK_NATIVE(widget)), node,
+                                                         &GRAPHENE_RECT_INIT(0, 0, (float)(w * scale), (float)(h * scale)));
+        saved = texture != NULL && gdk_texture_save_to_png(texture, path);
+        g_clear_object(&texture);
+        gsk_render_node_unref(node);
+    }
+    g_object_unref(paintable);
+    return saved;
+}
+int oe_linux_ui_skin_editor_drag(OELinuxUI *ui, const char *part, double x, double y) {
+    if (ui == NULL || ui->skin_editor == NULL || part == NULL) return 0;
+    OESkinView *view = oe_skin_editor_get_view(ui->skin_editor);
+    /* Not laid out yet: the caller tries again. */
+    if (!gtk_widget_get_mapped(GTK_WIDGET(view)) || gtk_widget_get_width(GTK_WIDGET(view)) < 8) return 0;
+    double cx = 0, cy = 0;
+    if (!oe_skin_view_part_centre(view, part, &cx, &cy)) return 0;
+    double wx, wy, tx, ty;
+    oe_skin_view_from_design(view, cx, cy, &wx, &wy);
+    oe_skin_view_from_design(view, x, y, &tx, &ty);
+    oe_skin_view_touch(view, 77, wx, wy, OE_SKIN_TOUCH_BEGIN);
+    oe_skin_view_touch(view, 77, (wx + tx) / 2, (wy + ty) / 2, OE_SKIN_TOUCH_UPDATE);
+    oe_skin_view_touch(view, 77, tx, ty, OE_SKIN_TOUCH_UPDATE);
+    oe_skin_view_touch(view, 77, tx, ty, OE_SKIN_TOUCH_END);
+    return 1;
+}
+
 int oe_linux_ui_controller_route(OELinuxUI *ui) {
     if (ui==NULL || g_atomic_int_get(&ui->destroying)) return 0;
     g_assert(g_thread_self()==ui->owner_thread);
     GtkWindow *window=gtk_application_get_active_window(ui->application);
     if (window==NULL || !gtk_window_is_active(window)) return 0;
+    if (oe_tv_menu_open(ui->tv) && !oe_tv_capturing(ui->tv)) return 1; /* the in-game menu is the remote's */
     if (ADW_IS_APPLICATION_WINDOW(window) && adw_application_window_get_visible_dialog(ADW_APPLICATION_WINDOW(window))!=NULL) return 1;
-    return ui->showing_game && window==GTK_WINDOW(ui->player_window) ? 2 : 1;
+    return ui->showing_game && oe_is_player_window(ui, window) ? 2 : 1;
 }
 int oe_linux_ui_navigate(OELinuxUI *ui,OELinuxUINavigation command) {
-    if (ui==NULL || g_atomic_int_get(&ui->destroying) || command>OE_LINUX_UI_NAVIGATE_MENU) return 0;
+    if (ui==NULL || g_atomic_int_get(&ui->destroying) || command>OE_LINUX_UI_NAVIGATE_NEXT) return 0;
     g_assert(g_thread_self()==ui->owner_thread);
+    if (oe_tv_get_active(ui->tv) && ui->settings_window == NULL) return oe_tv_navigate(ui->tv, (int)command) ? 1 : 0;
+    if (command>OE_LINUX_UI_NAVIGATE_MENU) return 0;
     GtkWindow *window=gtk_application_get_active_window(ui->application);
     if (window==NULL || !gtk_window_is_active(window)) {
         window=ui->settings_window!=NULL ? ui->settings_window :
@@ -7283,6 +8684,10 @@ int oe_linux_ui_navigate(OELinuxUI *ui,OELinuxUINavigation command) {
         if (dialog!=NULL) adw_dialog_close(dialog);
         else if (popover!=NULL) gtk_popover_popdown(GTK_POPOVER(popover));
         else if (window==ui->settings_window) gtk_window_close(window);
+        else if (ui->stage_shown && window==GTK_WINDOW(ui->window)) {
+            /* Phone: Back leaves the game for the library (the close sheet asks first). */
+            if (ui->callbacks.game_closed != NULL) ui->callbacks.game_closed(ui->callbacks.context);
+        }
         else if (window==GTK_WINDOW(ui->player_window)) {
             if (ui->game_paused && ui->player_pause_button!=NULL)
                 oe_linux_ui_player_pause(GTK_BUTTON(ui->player_pause_button),ui);
@@ -7294,7 +8699,7 @@ int oe_linux_ui_navigate(OELinuxUI *ui,OELinuxUINavigation command) {
         return 1;
     }
     if (focus==NULL) {
-        if (window==GTK_WINDOW(ui->player_window) && ui->player_pause_button!=NULL)
+        if (oe_is_player_window(ui, window) && ui->player_pause_button!=NULL)
             gtk_widget_grab_focus(ui->player_pause_button);
         else gtk_widget_child_focus(GTK_WIDGET(window),GTK_DIR_TAB_FORWARD);
         focus=gtk_window_get_focus(window);

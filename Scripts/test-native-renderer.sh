@@ -17,7 +17,10 @@ read -r -a ui_flags <<< "$(pkg-config --cflags --libs gtk4 libadwaita-1 luma-ui-
     -Wno-deprecated-declarations -Wno-missing-field-initializers -Wno-unused-function \
     -pthread -I "$project_root/Native/LinuxPlatform/include" \
     "$project_root/Native/LinuxPlatform/openlator_ui.c" \
+    "$project_root/Native/LinuxPlatform/openlator_tv.c" \
     "$project_root/Native/LinuxPlatform/openemu_touch_controls.c" \
+    "$project_root/Native/LinuxPlatform/openemu_skin_view.c" \
+    "$project_root/Native/LinuxPlatform/openemu_skin_editor.c" \
     "$project_root/Native/LinuxPlatform/openemu_frame_mailbox.c" \
     "$project_root/Native/LinuxPlatform/openemu_artwork.c" \
     "$project_root/Native/LinuxPlatform/openemu_cover_flow.c" \

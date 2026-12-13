@@ -6,6 +6,7 @@
 #define _GNU_SOURCE
 #include "openlator_core.h"
 #include "openemu_libretro_controls.h"
+#include "openlator_core_log.h"
 
 #include <dirent.h>
 #include <dlfcn.h>
@@ -214,7 +215,9 @@ static bool reserve(void **storage, size_t *capacity, size_t bytes) {
 /* The engine's last warning or error, to explain a game it refuses. */
 static char last_problem[200];
 
-/* Engine messages go to stderr only when OE_LIBRETRO_LOG is set (diagnostics). */
+/* Engine messages: warnings and errors, rate-limited and never blocking; debug and
+ * info only with OPENLATOR_CORE_LOG=debug (openlator_core_log.h). */
+static OECoreLogState libretro_log_state = OE_CORE_LOG_STATE_INIT;
 static void log_callback(int level, const char *format, ...) {
     if (format == NULL) return;
     va_list arguments;
@@ -226,9 +229,10 @@ static void log_callback(int level, const char *format, ...) {
         while (length > 0 && (last_problem[length - 1] == '\n' || last_problem[length - 1] == ' '))
             last_problem[--length] = '\0';
     }
-    if (getenv("OE_LIBRETRO_LOG") == NULL) return;
+    const int severity = level >= 3 ? OE_CORE_LOG_ERROR : level == 2 ? OE_CORE_LOG_WARN : level == 1 ? OE_CORE_LOG_INFO : OE_CORE_LOG_DEBUG;
+    if (!oe_core_log_wanted(&libretro_log_state, severity)) return;
     va_start(arguments, format);
-    vfprintf(stderr, format, arguments);
+    oe_core_log_vemit(&libretro_log_state, OE_LR_NAME, severity, format, arguments);
     va_end(arguments);
 }
 

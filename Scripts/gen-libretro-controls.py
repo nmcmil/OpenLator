@@ -25,7 +25,7 @@ ANALOG_STICK = {"N64", "PSP", "DC"}
 
 # Systems whose buttons do not follow plain RetroPad names (libretro core conventions).
 SPECIAL = {
-    # Genesis Plus GX / PicoDrive six-button pad.
+    # Mega Drive six-button pad (ClownMDEmu).
     "genesis": {"A": Y, "B": B, "C": A, "X": L, "Y": X, "Z": R, "Mode": SELECT},
     # Master System, Game Gear, SG-1000: buttons 1 and 2.
     "sms": {"A": B, "B": A, "1": B, "2": A, "Pause": START},
@@ -52,13 +52,17 @@ SPECIAL = {
     "psp": {"Cross": B, "Circle": A, "Square": Y, "Triangle": X, "L1": L, "R1": R},
     # Flycast: Dreamcast face buttons by position; triggers are analog L2/R2.
     "dc": {"A": B, "B": A, "X": Y, "Y": X, "L": L2, "R": R2},
+    # Beetle Saturn: the RetroPad positions of its default pad map; L/R are the L2/R2 triggers.
+    "saturn": {"A": B, "B": A, "C": R, "X": Y, "Y": X, "Z": L, "L": L2, "R": R2,
+               "AnalogMode": SELECT},
     "arcade": {"1": B, "2": A, "3": Y, "4": X, "5": L, "6": R, "InsertCoin": SELECT,
                "P1Start": START, "Service": L2, "UIConfigure": R3},
 }
 FAMILY = {"Genesis": "genesis", "SegaCD": "genesis", "Sega32X": "genesis", "SMS": "sms",
           "GG": "sms", "SG1000": "sms", "PCE": "pce", "PCECD": "pce", "PCFX": "pce", "PSX": "psx",
           "NGP": "ngp", "WS": "ws", "Lynx": "lynx", "PM": "pm", "3DO": "3do", "7800": "7800",
-          "2600": "2600", "FDS": "fds", "Arcade": "arcade", "N64": "n64", "PSP": "psp", "DC": "dc"}
+          "2600": "2600", "FDS": "fds", "Arcade": "arcade", "N64": "n64", "PSP": "psp", "DC": "dc",
+          "Saturn": "saturn"}
 GENERIC = {"Up": UP, "Down": DOWN, "Left": LEFT, "Right": RIGHT, "Start": START, "Run": START,
            "Pause": START, "Select": SELECT, "Mode": SELECT, "Option": SELECT, "A": A, "B": B,
            "X": X, "Y": Y, "L": L, "R": R, "TriggerLeft": L, "TriggerRight": R, "L1": L, "R1": R,

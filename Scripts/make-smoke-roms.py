@@ -47,6 +47,9 @@ md[0x200:0x202] = b"\x60\xfe"
 # Master System: 32 KiB, JR -2 at reset, TMR SEGA header (export, 32 KiB).
 sms = bytearray(32768); sms[0:2] = b"\x18\xfe"; sms[0x7FF0:0x7FF8] = b"TMR SEGA"; sms[0x7FFF] = 0x4C
 (out / "smoke.sms").write_bytes(sms)
+# Game Gear: the same, with the Game Gear international region code.
+gg = bytearray(sms); gg[0x7FFF] = 0x7C
+(out / "smoke.gg").write_bytes(gg)
 
 # Atari 2600: 4 KiB, JMP $F000, vectors.
 a26 = bytearray(4096); a26[0:3] = b"\x4c\x00\xf0"; a26[0xFFC:0x1000] = b"\x00\xf0\x00\xf0"
@@ -73,4 +76,76 @@ n64[0x40:0x5C] = struct.pack(">7I",
     0)           # nop
 n64[0x1000:0x1008] = struct.pack(">II", 0x08000100, 0)
 (out / "smoke.z64").write_bytes(n64)
+
+# Atari 5200: 32 KiB cart at $4000, JMP $4000; $BFFD=$FF skips the title, $BFFE start.
+a52 = bytearray(32768); a52[0:3] = b"\x4c\x00\x40"; a52[0x7FFD:0x8000] = b"\xff\x00\x40"
+(out / "smoke.a52").write_bytes(a52)
+# Atari 8-bit: a binary load file, JMP $2000 at $2000 and RUNAD pointing there.
+(out / "smoke.xex").write_bytes(b"\xff\xff\x00\x20\x02\x20\x4c\x00\x20\xe0\x02\xe1\x02\x00\x20")
+# Jaguar: 1 MiB cart, entry $802000 in the universal header at $404, BRA.S -2 there.
+j64 = bytearray(1048576); j64[0x404:0x408] = struct.pack(">I", 0x802000); j64[0x2000:0x2002] = b"\x60\xfe"
+(out / "smoke.j64").write_bytes(j64)
+# Watara Supervision: 32 KiB, the last 16 KiB fixed at $C000: JMP $C000 and the vectors.
+sv = bytearray(32768); sv[0x4000:0x4003] = b"\x4c\x00\xc0"; sv[0x7FFA:0x8000] = b"\x00\xc0" * 3
+(out / "smoke.sv").write_bytes(sv)
+# ColecoVision: 8 KiB cart, 55 AA header (no title screen), start $8024: JR -2.
+col = bytearray(8192); col[0:2] = b"\x55\xaa"; col[0x0A:0x0C] = b"\x24\x80"; col[0x24:0x26] = b"\x18\xfe"
+(out / "smoke.col").write_bytes(col)
+# Odyssey 2 (2 KiB), Intellivision (8 KiB) and Vectrex (4 KiB) carts: blank; the stand-in
+# system ROMs below never jump to them.
+(out / "smoke.o2").write_bytes(bytes(2048))
+(out / "smoke.int").write_bytes(bytes(8192))
+(out / "smoke.vec").write_bytes(bytes(4096))
+
+# Stand-in system ROMs (our own idle loops, not the consoles' firmware) under the names
+# the engines open, one folder per core, so the BIOS-only cores boot in the smoke test.
+def system_file(core, name, data):
+    folder = out / "system" / core; folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_bytes(data)
+system_file("o2em", "o2rom.bin", b"\x04\x00".ljust(1024, b"\x00"))          # 8048: JMP 0
+system_file("gearcoleco", "coleco.rom", b"\x18\xfe".ljust(8192, b"\x00"))   # Z80: JR -2
+# CP1610 Executive at $1000 (16-bit big-endian words): B $1000 (backwards, displacement 1).
+system_file("freeintv", "exec.bin", b"\x02\x20\x00\x01".ljust(8192, b"\x00"))
+system_file("freeintv", "grom.bin", bytes(2048))
+vectrex = bytearray(8192); vectrex[0:2] = b"\x20\xfe"; vectrex[0x1FF2:0x2000] = b"\xe0\x00" * 7
+system_file("vecx", "vectrex.bin", vectrex)                                  # 6809: BRA -2
+
+# Nintendo DS: homebrew header (game code ####), direct-booted. ARM9 at 0x02000000 puts
+# engine A on the top screen, turns its display on and paints the backdrop red, then
+# B .; ARM7 at 0x02380000 is B . alone. Header CRC-16 (MODBUS) at 0x15E.
+arm9 = struct.pack("<13I",
+    0xE59F0020,  # ldr r0, =0x04000304 (POWCNT1)
+    0xE59F1020,  # ldr r1, =0x8003 (LCDs, 2D engine A, A on the top screen)
+    0xE5801000,  # str r1, [r0]
+    0xE3A00301,  # mov r0, #0x04000000 (DISPCNT A)
+    0xE3A01801,  # mov r1, #0x10000 (graphics display, no layers: backdrop)
+    0xE5801000,  # str r1, [r0]
+    0xE3A00405,  # mov r0, #0x05000000 (BG palette 0 = backdrop)
+    0xE59F100C,  # ldr r1, =0x001F (red)
+    0xE1C010B0,  # strh r1, [r0]
+    0xEAFFFFFE,  # b .
+    0x04000304, 0x00008003, 0x0000001F)
+nds = bytearray(8192)
+nds[0:12] = b"OPENLATOR".ljust(12, b"\0"); nds[0x0C:0x12] = b"####00"
+nds[0x20:0x40] = struct.pack("<8I", 0x200, 0x02000000, 0x02000000, 0x200,
+                             0x400, 0x02380000, 0x02380000, 0x200)
+nds[0x80:0x88] = struct.pack("<II", 0x600, 0x4000)
+nds[0x200:0x200 + len(arm9)] = arm9
+nds[0x400:0x404] = struct.pack("<I", 0xEAFFFFFE)
+crc = 0xFFFF
+for byte in nds[:0x15E]:
+    crc ^= byte
+    for _ in range(8):
+        crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+nds[0x15E:0x160] = struct.pack("<H", crc)
+(out / "smoke.nds").write_bytes(nds)
+
+# Saturn: a blank single-track data disc (the stand-in BIOS below never reads it).
+(out / "smoke.bin").write_bytes(bytes(2048 * 300))
+(out / "smoke.cue").write_text('FILE "smoke.bin" BINARY\n  TRACK 01 MODE1/2048\n    INDEX 01 00:00:00\n')
+# Saturn stand-in BIOS, 512 KiB big-endian SH-2: reset PC $100, SP $06100000; BRA . at $100.
+saturn = bytearray(524288); saturn[0:8] = struct.pack(">II", 0x100, 0x06100000)
+saturn[0x100:0x104] = b"\xaf\xfe\x00\x09"                                       # bra . ; nop
+system_file("mednafen_saturn", "sega_101.bin", saturn)
+system_file("mednafen_saturn", "mpr-17933.bin", saturn)
 print("roms written")

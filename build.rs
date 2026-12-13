@@ -46,7 +46,10 @@ fn main() {
         for name in [
             "openlator_platform",
             "openlator_ui",
+            "openlator_tv",
             "openemu_touch_controls",
+            "openemu_skin_view",
+            "openemu_skin_editor",
             "openemu_frame_mailbox",
             "openemu_artwork",
             "openemu_cover_flow",

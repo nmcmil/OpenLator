@@ -48,12 +48,18 @@ static GtkWidget *with_text(GtkWidget *widget,const char *text) {
     }
     return NULL;
 }
-static GtkWidget *with_tooltip(GtkWidget *widget,const char *tooltip) {
+static GtkWidget *with_tooltip_in(GtkWidget *widget,const char *tooltip,gboolean mapped) {
+    if(mapped&&!gtk_widget_get_mapped(widget))return NULL;
     if(g_strcmp0(gtk_widget_get_tooltip_text(widget),tooltip)==0)return widget;
     for(GtkWidget *child=gtk_widget_get_first_child(widget);child;child=gtk_widget_get_next_sibling(child)) {
-        GtkWidget *found=with_tooltip(child,tooltip);if(found)return found;
+        GtkWidget *found=with_tooltip_in(child,tooltip,mapped);if(found)return found;
     }
     return NULL;
+}
+/* The control on screen first: the phone's view island repeats the size buttons, hidden on desktop. */
+static GtkWidget *with_tooltip(GtkWidget *widget,const char *tooltip) {
+    GtkWidget *found=with_tooltip_in(widget,tooltip,TRUE);
+    return found?found:with_tooltip_in(widget,tooltip,FALSE);
 }
 /* A geometry/type dump in the same format as the reference-app capture, so
  * sidebar, bar and card metrics compare as numbers rather than by eye. */
@@ -203,8 +209,8 @@ static gboolean check(gpointer unused) {
         assert(gtk_widget_get_width(action)<300);
         if(!capture(window,"library-empty-synthetic.png")){step--;break;}
         GtkIconTheme *theme=gtk_icon_theme_get_for_display(gtk_widget_get_display(menu));
-        assert(gtk_icon_theme_has_icon(theme,"lumaui-columns-3-symbolic"));
-        const char *glyphs[]={"openemu-save-symbolic","lumaui-maximize-2-symbolic","lumaui-volume-2-symbolic","lumaui-library-symbolic","lumaui-columns-3-symbolic","lumaui-zoom-in-symbolic","lumaui-power-symbolic","openemu-pause-filled-symbolic","openemu-play-filled-symbolic","openemu-fullscreen-symbolic","openemu-fullscreen-exit-symbolic","lumaui-volume-x-symbolic","lumaui-ellipsis-symbolic","lumaui-settings-2-symbolic","lumaui-rotate-ccw-symbolic","lumaui-camera-symbolic","lumaui-grid-2x2-symbolic","lumaui-list-symbolic","lumaui-plus-symbolic"};
+        assert(gtk_icon_theme_has_icon(theme,"openemu-cover-flow-symbolic"));
+        const char *glyphs[]={"openemu-save-symbolic","lumaui-maximize-2-symbolic","lumaui-volume-2-symbolic","lumaui-library-symbolic","openemu-cover-flow-symbolic","lumaui-zoom-in-symbolic","lumaui-power-symbolic","openemu-pause-filled-symbolic","openemu-play-filled-symbolic","openemu-fullscreen-symbolic","openemu-fullscreen-exit-symbolic","lumaui-volume-x-symbolic","lumaui-ellipsis-symbolic","lumaui-settings-2-symbolic","lumaui-rotate-ccw-symbolic","lumaui-camera-symbolic","lumaui-grid-2x2-symbolic","lumaui-list-symbolic","lumaui-plus-symbolic"};
         for(guint i=0;i<G_N_ELEMENTS(glyphs);i++)assert(gtk_icon_theme_has_icon(theme,glyphs[i]));
         assert(gtk_widget_has_css_class(nav,"lumaui-sidebar-destinations"));
         GtkListBoxRow *first=gtk_list_box_get_row_at_index(list,1);assert(first);
@@ -434,9 +440,12 @@ static gboolean check(gpointer unused) {
             if(++settle_ticks<4){step--;break;}settle_ticks=0;
             assert(library!=player);
             assert(g_strcmp0(gtk_label_get_label(luma_save_sheet_get_title_label(sheet)),"Continue from your quick save?")==0);
-            assert(g_strcmp0(gtk_button_get_label(luma_save_sheet_get_primary_button(sheet)),"Continue from quick save")==0);
-            assert(g_strcmp0(gtk_button_get_label(luma_save_sheet_get_cancel_button(sheet)),"Start from in-game save")==0);
-            assert(!gtk_widget_get_visible(GTK_WIDGET(luma_save_sheet_get_discard_button(sheet))));
+            assert(g_strcmp0(gtk_button_get_label(luma_save_sheet_get_primary_button(sheet)),"Continue")==0);
+            /* Cancel stays Cancel (dismissing starts nothing); Start Over is its own button:
+             * the kit's extra choice, or on older kits the second button relabelled. */
+            assert(g_strcmp0(gtk_button_get_label(luma_save_sheet_get_cancel_button(sheet)),"Start Over")!=0);
+            GtkButton *second=luma_save_sheet_get_discard_button(sheet);
+            assert(!gtk_widget_get_visible(GTK_WIDGET(second)) || g_strcmp0(gtk_button_get_label(second),"Start Over")==0);
             GtkWidget *shot=find(luma_save_sheet_get_card(sheet),GTK_TYPE_PICTURE);
             assert(shot && gtk_widget_has_css_class(shot,"openemu-continue-shot"));
             graphene_rect_t c;assert(gtk_widget_compute_bounds(luma_save_sheet_get_card(sheet),GTK_WIDGET(library),&c));
@@ -530,9 +539,11 @@ static gboolean check(gpointer unused) {
     }
     case 20: {
         GtkWindow *player=window_with(GTK_TYPE_GL_AREA);assert(player);
-        GtkWidget *menu=find(GTK_WIDGET(player),LUMA_TYPE_FLOATING_MENU);assert(menu);
+        /* Save grows the bar in place (a new snapshot, the quick save, the states). */
+        LumaActionCenter *center=LUMA_ACTION_CENTER(find(GTK_WIDGET(player),LUMA_TYPE_ACTION_CENTER));assert(center);
+        assert(g_strcmp0(luma_action_center_get_grown(center),"game-save")==0);
         if(!capture(player,"player-save-picker-synthetic.png")){step--;break;}
-        luma_floating_menu_close(LUMA_FLOATING_MENU(menu));oe_linux_ui_quit(ui);return G_SOURCE_REMOVE;
+        luma_action_center_fold(center);oe_linux_ui_quit(ui);return G_SOURCE_REMOVE;
     }
     }
     return G_SOURCE_CONTINUE;

@@ -214,6 +214,13 @@ struct State {
     restore_on_start: Option<String>,
     notice: String,
     notice_pending: bool,
+    /// Console skins for the phone player (created on the first event, with the paths).
+    skins: Option<crate::skins::Skins>,
+    /// The running game's skin id and what its parts send.
+    skin: Option<String>,
+    skin_controls: Option<crate::native_skin::Controls>,
+    /// When the touch being handled reached the application (input latency).
+    input_since: Option<Instant>,
     last_status: Option<(String, bool)>,
     imported: u64,
     /// Title and system of each game added in the current import batch.
@@ -254,6 +261,8 @@ pub struct Application {
     ui: RefCell<Weak<Ui>>,
     state: RefCell<State>,
     events: RefCell<VecDeque<Event>>,
+    /// When the oldest queued touch arrived from the skin view.
+    touch_since: Cell<Option<Instant>>,
     overflow: Cell<bool>,
 }
 impl Application {
@@ -268,6 +277,7 @@ impl Application {
             ui: RefCell::new(Weak::new()),
             state: RefCell::new(state),
             events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
             overflow: Cell::new(false),
         });
         let ui = Rc::new(Ui::new(
@@ -396,6 +406,11 @@ impl Delegate for Application {
                 }
             }
         } else {
+            if matches!(event, Event::Touch { .. } | Event::SkinStick { .. })
+                && self.touch_since.get().is_none()
+            {
+                self.touch_since.set(Some(Instant::now()));
+            }
             events.push_back(event);
         }
         if let Some(ui) = self.ui.borrow().upgrade() {
@@ -422,9 +437,13 @@ impl Delegate for Application {
                     .borrow_mut()
                     .queue_import(paths, &ui, &self.config.paths)
             } else {
-                self.state
-                    .borrow_mut()
-                    .event(event, &ui, &self.config.paths)
+                let mut state = self.state.borrow_mut();
+                if matches!(event, Event::Touch { .. } | Event::SkinStick { .. }) {
+                    state.input_since = self.touch_since.take();
+                }
+                let result = state.event(event, &ui, &self.config.paths);
+                state.input_since = None;
+                result
             };
             if let Err(error) = result {
                 self.error(&ui, error);
@@ -509,7 +528,292 @@ impl Delegate for Application {
             })
     }
 }
+fn skins_editor_open(state: &State) -> bool {
+    state.skins.as_ref().is_some_and(|s| s.editor.is_some())
+}
 impl State {
+    /// Re-sends the running game's skin after a change on disk.
+    fn refresh_skin(&mut self, ui: &Ui) {
+        let Some(active) = &self.active else { return };
+        let Some(skins) = &self.skins else { return };
+        self.skin = skins.for_game(
+            &active.system,
+            active.rom.as_ref().map(|r| r.file_path.as_path()),
+        );
+        let definition = self.systems.iter().find(|s| s.id == active.system);
+        let handle = self
+            .skin
+            .as_ref()
+            .and_then(|id| skins.game_skin(id, definition));
+        let generation = active.generation;
+        self.skin_controls = handle.as_ref().map(|h| h.controls.clone());
+        ui.set_skin(handle.as_ref(), generation);
+    }
+    fn editor_view(&mut self, ui: &Ui, with_skin: Option<Option<crate::skins::Moved>>) {
+        let Some(skins) = self.skins.as_mut() else {
+            return;
+        };
+        let handle = match &with_skin {
+            Some(moved) => skins.editor_skin(moved.as_ref()),
+            None => None,
+        };
+        let Some(session) = skins.editor.as_ref() else {
+            ui.set_skin_editor(&crate::native::EditorView {
+                open: false,
+                landscape: false,
+                skin_name: String::new(),
+                selected: None,
+                fields: Vec::new(),
+                guides: Vec::new(),
+                can_undo: false,
+                can_redo: false,
+                skin: None,
+            });
+            return;
+        };
+        let fields = skins
+            .editor_resolved()
+            .map(|r| crate::skins::editor_fields(&r, session))
+            .unwrap_or_default();
+        let name = skins
+            .editor_resolved()
+            .map(|r| r.skin.name)
+            .unwrap_or_default();
+        ui.set_skin_editor(&crate::native::EditorView {
+            open: true,
+            landscape: session.landscape,
+            skin_name: name,
+            selected: session.selected.clone(),
+            fields,
+            guides: session.guides.iter().map(|g| (g.vertical, g.at)).collect(),
+            can_undo: session.editor.can_undo(),
+            can_redo: session.editor.can_redo(),
+            skin: handle.as_ref(),
+        });
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn skin_command(
+        &mut self,
+        command: u32,
+        target: Option<String>,
+        key: Option<String>,
+        text: Option<String>,
+        x: f64,
+        y: f64,
+        ui: &Ui,
+    ) -> std::result::Result<(), String> {
+        use crate::native_raw as raw;
+        let path = || {
+            text.clone()
+                .map(std::path::PathBuf::from)
+                .ok_or_else(|| "No file was chosen.".to_owned())
+        };
+        let current = self
+            .skins
+            .as_ref()
+            .and_then(|s| s.editor.as_ref().map(|e| e.editor.id.clone()))
+            .or_else(|| self.skin.clone());
+        let skins = self.skins.as_mut().ok_or("Skins are not ready.")?;
+        let editing = skins.editor.is_some();
+        let orientation = skins.editor_orientation();
+        let mut message = None;
+        // None: no preview change; Some(None): full re-render; Some(Some(..)): only the moved part's windows.
+        let mut preview: Option<Option<crate::skins::Moved>> = None;
+        let mut changed = false;
+        match command as i32 {
+            raw::OE_LINUX_UI_SKIN_IMPORT => {
+                let id = skins.import(&path()?)?;
+                message = Some(format!("Imported the {id} skin"));
+                changed = true;
+            }
+            raw::OE_LINUX_UI_SKIN_EXPORT => {
+                skins.export(current.as_deref().ok_or("No skin is showing.")?, &path()?)?;
+                message = Some("Skin exported".into());
+            }
+            raw::OE_LINUX_UI_SKIN_RESET => {
+                skins.reset(current.as_deref().ok_or("No skin is showing.")?)?;
+                message = Some("Skin reset to its default".into());
+                changed = true;
+            }
+            raw::OE_LINUX_UI_SKIN_EXPORT_CSS => {
+                let css = skins.css(current.as_deref().ok_or("No skin is showing.")?)?;
+                std::fs::write(path()?, &css).map_err(|e| e.to_string())?;
+                ui.copy_text(&css).map_err(|e| e.to_string())?;
+                message = Some("Skin tokens exported and copied".into());
+            }
+            raw::OE_LINUX_UI_SKIN_COPY_CSS => {
+                let css = skins.css(current.as_deref().ok_or("No skin is showing.")?)?;
+                ui.copy_text(&css).map_err(|e| e.to_string())?;
+                message = Some("Skin tokens copied".into());
+            }
+            raw::OE_LINUX_UI_SKIN_IMPORT_CSS => {
+                let count =
+                    skins.import_css(current.as_deref().ok_or("No skin is showing.")?, &path()?)?;
+                message = Some(format!("Applied {count} skin tokens"));
+                changed = true;
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT => {
+                let id = target.or(current).ok_or("No skin to edit.")?;
+                let system = self
+                    .active
+                    .as_ref()
+                    .and_then(|a| self.systems.iter().find(|s| s.id == a.system).cloned());
+                let skins = self.skins.as_mut().ok_or("Skins are not ready.")?;
+                skins.open_editor(&id, system);
+                preview = Some(None);
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_CLOSE => {
+                skins.editor = None;
+                changed = true;
+            }
+            _ if !editing => return Ok(()),
+            raw::OE_LINUX_UI_SKIN_EDIT_ORIENTATION => {
+                if let Some(session) = skins.editor.as_mut() {
+                    session.landscape = x != 0.0;
+                    session.guides.clear();
+                }
+                preview = Some(None);
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_SELECT => {
+                if let Some(session) = skins.editor.as_mut() {
+                    session.selected = target;
+                    session.guides.clear();
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_DRAG => {
+                let id = target.ok_or("No part.")?;
+                skins.drag(&id, x, y);
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_DROP => {
+                let id = target.ok_or("No part.")?;
+                let old = skins.owner_box(orientation, &id);
+                let (ax, ay) = skins
+                    .drag(&id, x, y)
+                    .ok_or("That part is not in this skin.")?;
+                if let Some(session) = skins.editor.as_mut() {
+                    session.guides.clear();
+                    if session.editor.move_part(orientation, &id, ax, ay) {
+                        preview = Some(old.map(|before| crate::skins::Moved {
+                            orientation,
+                            part: id.clone(),
+                            before,
+                        }));
+                    }
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_FIELD => {
+                let (id, field) = (target.ok_or("No part.")?, key.ok_or("No field.")?);
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.set_field(orientation, &id, &field, x))
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_PART_MATERIAL => {
+                let (id, material) = (target.ok_or("No part.")?, text.ok_or("No material.")?);
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.set_part_material(orientation, &id, &material))
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_MATERIAL => {
+                let (name, value) = (key.ok_or("No material.")?, text.ok_or("No value.")?);
+                let colour = value.starts_with('#');
+                if skins.editor.as_mut().is_some_and(|s| {
+                    s.editor.set_material(
+                        &name,
+                        colour.then_some(value.as_str()),
+                        (!colour).then_some(value.as_str()),
+                    )
+                }) {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_PRINT => {
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.set_print(text.as_deref().unwrap_or("")))
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_HOUSE => {
+                let (profile, field) = (target.ok_or("No profile.")?, key.ok_or("No field.")?);
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.set_profile(&profile, &field, x))
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_RESET_PART => {
+                let id = target
+                    .or_else(|| skins.editor.as_ref().and_then(|s| s.selected.clone()))
+                    .ok_or("No part.")?;
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.reset_part(orientation, &id))
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_RESET_SKIN => {
+                if skins.editor.as_mut().is_some_and(|s| s.editor.reset_skin()) {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_RESET_HOUSE => {
+                if skins
+                    .editor
+                    .as_mut()
+                    .is_some_and(|s| s.editor.reset_house_style())
+                {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_UNDO => {
+                if skins.editor.as_mut().is_some_and(|s| s.editor.undo()) {
+                    preview = Some(None);
+                }
+            }
+            raw::OE_LINUX_UI_SKIN_EDIT_REDO => {
+                if skins.editor.as_mut().is_some_and(|s| s.editor.redo()) {
+                    preview = Some(None);
+                }
+            }
+            _ => return Ok(()),
+        }
+        let _ = y;
+        let skins = self.skins.as_mut().ok_or("Skins are not ready.")?;
+        if preview.is_some()
+            && command != raw::OE_LINUX_UI_SKIN_EDIT as u32
+            && command != raw::OE_LINUX_UI_SKIN_EDIT_ORIENTATION as u32
+        {
+            skins.save_editor()?;
+            changed = true;
+        }
+        if changed {
+            skins.catalog.reload();
+            self.refresh_skin(ui);
+        }
+        if skins_editor_open(self) || command == raw::OE_LINUX_UI_SKIN_EDIT_CLOSE as u32 {
+            self.editor_view(ui, preview);
+        }
+        if let Some(message) = message {
+            ui.sink()
+                .status(&message, false)
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
     fn notify(&mut self, message: String) {
         // Retain the operation result; delivering it to the UI is one-shot.
         self.notice = message;
@@ -718,12 +1022,68 @@ impl State {
         Ok(())
     }
     fn event(&mut self, event: Event, ui: &Ui, paths: &Paths) -> Result<()> {
+        // Quitting: only the answer to "quick save before quitting?" still counts.
         if matches!(self.close, Some(Close::Quit))
-            && !matches!(event, Event::Quit | Event::ReleaseInputs)
+            && !matches!(
+                event,
+                Event::Quit | Event::ReleaseInputs | Event::GameAction { kind: 5..=7, .. }
+            )
         {
             return Ok(());
         }
+        if self.skins.is_none() {
+            self.skins = Some(crate::skins::Skins::new(&paths.data, &paths.cache));
+        }
         match event {
+            // No bundled core takes screen touches yet (the DS bottom screen).
+            Event::SkinPointer { .. } => {}
+            Event::SkinStick {
+                generation,
+                part,
+                x,
+                y,
+                active,
+            } => {
+                let axes = self
+                    .skin_controls
+                    .as_ref()
+                    .filter(|_| {
+                        self.active
+                            .as_ref()
+                            .is_some_and(|a| a.generation == generation)
+                    })
+                    .and_then(|c| c.pads.get(&part).map(|pad| (pad.clone(), c.dead_zone)));
+                if let Some((pad, dead_zone)) = axes {
+                    let values = if active {
+                        openlator_skins::overlay::stick_axes(x, y, dead_zone)
+                    } else {
+                        [0.0; 4]
+                    };
+                    for (control, value) in pad.iter().zip(values) {
+                        if let Some(control) = control {
+                            self.input(
+                                TOUCH_DEVICE,
+                                &PhysicalInput::GamepadButton {
+                                    name: control.clone(),
+                                },
+                                value as f32,
+                            );
+                        }
+                    }
+                }
+            }
+            Event::SkinCommand {
+                command,
+                target,
+                key,
+                text,
+                x,
+                y,
+            } => {
+                if let Err(message) = self.skin_command(command, target, key, text, x, y, ui) {
+                    ui.sink().error(&message)?;
+                }
+            }
             Event::Library { kind, id } => {
                 self.filter.system = None;
                 self.filter.collection = None;
@@ -862,6 +1222,18 @@ impl State {
                             )?;
                         }
                     }
+                }
+                // The Continue sheet was dismissed: nothing starts.
+                12 => self.choosing = None,
+                // A new snapshot beside the others (the quick save stays as it is).
+                11 => {
+                    let number = self
+                        .saves
+                        .iter()
+                        .filter(|save| !self.slots.contains_key(&save.id))
+                        .count()
+                        + 1;
+                    self.save(ui, Some(format!("Snapshot {number}")), false)?;
                 }
                 4 => {
                     if self
@@ -1466,16 +1838,23 @@ impl State {
         if self.failed > 0 {
             message.push_str(&format!(" · {} could not be added", self.failed));
         }
-        let unplayable: Vec<String> = systems
+        let (blocked, unplayable): (Vec<&String>, Vec<&String>) = systems
             .iter()
             .filter(|system| !self.playable.contains(*system))
-            .map(|system| self.system_name(system))
-            .collect();
+            .partition(|system| crate::launch::licence_blocked(system));
+        let blocked: Vec<String> = blocked.iter().map(|s| self.system_name(s)).collect();
+        let unplayable: Vec<String> = unplayable.iter().map(|s| self.system_name(s)).collect();
+        if !blocked.is_empty() {
+            message.push_str(&format!(
+                " · {}: emulator licences forbid including one",
+                blocked.join(", ")
+            ));
+        }
         match unplayable.as_slice() {
             [] => {}
-            [one] => message.push_str(&format!(" · No emulator for {one} is installed yet")),
+            [one] => message.push_str(&format!(" · {one} isn't playable on this device yet")),
             many => message.push_str(&format!(
-                " · No emulator installed yet for {}",
+                " · Not playable on this device yet: {}",
                 many.join(", ")
             )),
         }
@@ -1800,6 +2179,18 @@ impl State {
         ui.dismiss_launch_prompt();
         self.prompt = None;
         ui.sink().clear_frame();
+        // The phone player plays a skinned game in the library window, so the
+        // skin goes first: show_game morphs the cover into its screen.
+        self.skin = self
+            .skins
+            .as_ref()
+            .and_then(|skins| skins.for_game(&system, rom.as_ref().map(|r| r.file_path.as_path())));
+        let handle = self.skin.as_ref().and_then(|id| {
+            let definition = self.systems.iter().find(|s| s.id == system);
+            self.skins.as_ref()?.game_skin(id, definition)
+        });
+        self.skin_controls = handle.as_ref().map(|h| h.controls.clone());
+        ui.set_skin(handle.as_ref(), self.play_sequence.wrapping_add(1));
         ui.show_game(&title, rom.is_some())?;
         let sink = ui.sink();
         let wake = sink.clone();
@@ -2233,10 +2624,12 @@ impl State {
             .mapper
             .map(&active.system, device, input, value, active.generation)
         {
-            let _ = active
-                .session
-                .control
-                .input(event.player, &event.control, event.value);
+            let _ = active.session.control.input_since(
+                event.player,
+                &event.control,
+                event.value,
+                self.input_since.unwrap_or_else(Instant::now),
+            );
         }
     }
     fn release_inputs(&mut self) {
@@ -2325,17 +2718,17 @@ impl State {
                 .iter()
                 .find(|system| system.id == active.system)
             {
-                self.effective.extend(system.controls.iter().map(|control| {
-                    Binding::new(
-                        &system.id,
-                        0,
-                        TOUCH_DEVICE,
-                        &control.name,
-                        PhysicalInput::GamepadButton {
-                            name: control.name.clone(),
-                        },
-                    )
-                }));
+                // Skins can press controls only the controller layout names.
+                self.effective
+                    .extend(crate::skins::control_names(system).iter().map(|name| {
+                        Binding::new(
+                            &system.id,
+                            0,
+                            TOUCH_DEVICE,
+                            name,
+                            PhysicalInput::GamepadButton { name: name.clone() },
+                        )
+                    }));
             }
         }
         self.mapper.replace(
@@ -2547,6 +2940,12 @@ impl State {
                                 }
                                 "guide" | "start" => {
                                     ui.navigate(Command::Menu);
+                                }
+                                "left_shoulder" => {
+                                    ui.navigate(Command::Previous);
+                                }
+                                "right_shoulder" => {
+                                    ui.navigate(Command::Next);
                                 }
                                 _ => {}
                             }
@@ -3289,6 +3688,7 @@ mod tests {
             ui: RefCell::new(Weak::new()),
             state: RefCell::new(State::default()),
             events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
             overflow: Cell::new(false),
         });
         let driver = Rc::new(Driver {
@@ -3527,6 +3927,7 @@ mod tests {
             ui: RefCell::new(Weak::new()),
             state: RefCell::new(State::default()),
             events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
             overflow: Cell::new(false),
         });
         let driver = Rc::new(PadDriver {
@@ -3544,6 +3945,1466 @@ mod tests {
         assert_eq!(driver.step.get(), 10);
         eprintln!(
             "Rust app: virtual pad plug-in as Player 1, input mapping, rumble, unplug pause, replug resume, unknown pad as Player 2 with one-time setup offer and quiet library unplug passed"
+        );
+        Ok(())
+    }
+
+    /// The phone player with console skins, through the production controller:
+    /// the library-to-player morph and back, every skin in both orientations
+    /// (screenshots and render times), a held D-pad diagonal plus A reaching the
+    /// core, rotation, and the skin editor's drag, undo, redo and reset.
+    struct PhoneDriver {
+        application: Rc<Application>,
+        ui: RefCell<Weak<Ui>>,
+        step: Cell<u32>,
+        index: Cell<usize>,
+        waiting: Cell<bool>,
+        lowest: Cell<f64>,
+        morph_in: Cell<bool>,
+        morph_out: Cell<bool>,
+        reached: Cell<bool>,
+        released: Cell<bool>,
+        rotated: Cell<bool>,
+        edited: Cell<u32>,
+        report: RefCell<String>,
+        ticks: Cell<u32>,
+        /// The window frame around the content, learned once (Xvfb draws a frame).
+        frame: Cell<Option<(i32, i32)>>,
+        started: Cell<Option<(Instant, (u32, usize))>>,
+        out: PathBuf,
+        scale: u32,
+    }
+    const PHONE_SKINS: [&str; 12] = [
+        "nes", "pocket", "gbc", "snes", "genesis", "gbasp", "ds", "n64", "ps", "dc", "gg", "atari",
+    ];
+    fn held(capture: &crate::native::Capture, bit: usize) -> bool {
+        // The fixture core paints its held buttons as 4 px cells along the top row.
+        let x = bit * 4 + 1;
+        let i = (x + capture.width as usize) * 4;
+        capture
+            .pixels
+            .get(i..i + 3)
+            .is_some_and(|p| p.iter().all(|v| *v == 255))
+    }
+    impl PhoneDriver {
+        /// Sizes the window so the skin (the phone screen) is exactly width x height points.
+        fn resize(&self, ui: &Ui, width: i32, height: i32) {
+            let (fw, fh) = self.frame.get().unwrap_or((0, 0));
+            assert!(ui.resize_for_test(width + fw, height + fh));
+        }
+        fn window_point(
+            state: &crate::native_raw::OELinuxUISkinState,
+            lcd: (f64, f64, f64),
+            x: f64,
+            y: f64,
+        ) -> (f64, f64) {
+            // The first LCD's design rect against where it is on screen gives the fit.
+            let s = state.lcd_width / lcd.2;
+            (state.lcd_x + (x - lcd.0) * s, state.lcd_y + (y - lcd.1) * s)
+        }
+        fn advance(&self) {
+            let ui = self.ui.borrow().upgrade().unwrap();
+            // Each step (and each skin) gets a minute; the clock restarts when it advances.
+            let mark = (self.step.get(), self.index.get());
+            let started = match self.started.get() {
+                Some((at, seen)) if seen == mark => at,
+                _ => Instant::now(),
+            };
+            self.started.set(Some((started, mark)));
+            if started.elapsed() >= Duration::from_secs(60) {
+                let state = self.application.state.borrow();
+                eprintln!(
+                    "phone driver timed out at step {} index {}: phase {:?}, skin {:?}, skin state {:?}",
+                    self.step.get(),
+                    self.index.get(),
+                    state.active.as_ref().map(|a| a.phase.clone()),
+                    state.skin,
+                    ui.skin_state().map(|s| (
+                        s.active,
+                        s.landscape,
+                        s.rendered,
+                        s.progress,
+                        s.renders,
+                        s.width,
+                        s.height,
+                        s.lcd_x,
+                        s.lcd_y,
+                        s.lcd_width
+                    )),
+                );
+                drop(state);
+                ui.quit();
+                return;
+            }
+            let application = &self.application;
+            let skin = ui.skin_state();
+            if let Some(skin) = &skin {
+                if skin.progress < 1.0 && skin.progress > 0.0 {
+                    self.lowest.set(self.lowest.get().min(skin.progress));
+                }
+            }
+            let state = application.state.borrow();
+            let phase = state.active.as_ref().map(|active| active.phase.clone());
+            // The built-in NES layout (the editor only patches it after these steps read it).
+            let nes = || {
+                let resolved = openlator_skins::Catalog::new(None).resolve("nes").unwrap();
+                openlator_skins::overlay::overlay(&resolved, openlator_skins::Orientation::Portrait)
+            };
+            let step = self.step.get();
+            let next = || {
+                eprintln!("phone step {}", step + 1);
+                self.step.set(step + 1);
+                self.waiting.set(false);
+            };
+            // Resizing re-presents the window; "pause when inactive" may pause the game
+            // meanwhile. The touch steps need it running.
+            if (3..=5).contains(&step) && phase == Some(Phase::Paused) {
+                drop(state);
+                application.post(Event::Pause(false));
+                return;
+            }
+            match step {
+                0 if state.ready && !state.page_pending => {
+                    drop(state);
+                    self.resize(&ui, 390, 844);
+                    application.post(Event::Import {
+                        path: application.config.paths.data.join("synthetic-input.nes"),
+                        origin: 0,
+                    });
+                    next();
+                }
+                // The library at phone widths: it must fit 360 and 390 pt with no clipping.
+                1 if state.loaded == 1
+                    && !state.importing
+                    && !state.page_pending
+                    && self.index.get() < 2 =>
+                {
+                    drop(state);
+                    let (w, h) = [(360, 780), (390, 844)][self.index.get()];
+                    if !self.waiting.get() {
+                        self.resize(&ui, w, h);
+                        self.waiting.set(true);
+                        self.ticks.set(0);
+                        return;
+                    }
+                    // Let the drawer fold and the width watches settle.
+                    self.ticks.set(self.ticks.get() + 1);
+                    if self.ticks.get() < 12 {
+                        return;
+                    }
+                    let (minimum, width, height) = ui.library_layout().unwrap();
+                    if self.frame.get().is_none() && (width, height) != (w, h) {
+                        self.frame.set(Some((w - width, h - height)));
+                        self.waiting.set(false);
+                        return;
+                    }
+                    if (width, height) != (w, h) {
+                        return;
+                    }
+                    assert!(
+                        minimum <= w,
+                        "the library needs {minimum} pt at {w} pt wide"
+                    );
+                    let name = format!("library-{w}x{h}@{}.png", self.scale);
+                    assert!(ui.save_window_png(&self.out.join(&name)).unwrap(), "{name}");
+                    // The Luma phone bar: inset from both edges, nothing cut short,
+                    // and one view control (the top-right island's button).
+                    let bar = ui.phone_bar().unwrap();
+                    assert!(
+                        bar.bar_x >= 8.0 && bar.bar_x + bar.bar_width <= bar.window_width - 8.0,
+                        "the bar touches an edge at {w} pt: x {} width {} of {}",
+                        bar.bar_x,
+                        bar.bar_width,
+                        bar.window_width
+                    );
+                    assert!(
+                        bar.labels >= 1 && bar.truncated_labels == 0,
+                        "a bar label is cut short at {w} pt"
+                    );
+                    assert_eq!(bar.view_controls, 1, "one view control at {w} pt");
+                    self.report.borrow_mut().push_str(&format!(
+                        "library {w}x{h}@{}: bar {:.0}..{:.0} of {:.0} pt, {} labels, none cut short, 1 view control\n",
+                        self.scale,
+                        bar.bar_x,
+                        bar.bar_x + bar.bar_width,
+                        bar.window_width,
+                        bar.labels
+                    ));
+                    self.report.borrow_mut().push_str(&format!(
+                        "library {w}x{h}@{}: minimum width {minimum} pt\n",
+                        self.scale
+                    ));
+                    self.index.set(self.index.get() + 1);
+                    self.waiting.set(false);
+                    if self.frame.get().is_none() {
+                        self.frame.set(Some((0, 0)));
+                    }
+                }
+                1 if state.loaded == 1 && !state.importing && !state.page_pending => {
+                    self.index.set(0);
+                    let library =
+                        crate::repository::Library::open(&application.config.paths.database())
+                            .unwrap();
+                    let game = library
+                        .game_summaries(&Filter::default(), 1, 0)
+                        .unwrap()
+                        .remove(0)
+                        .game
+                        .id;
+                    drop(state);
+                    self.lowest.set(1.0);
+                    application.post(Event::Play(game));
+                    next();
+                }
+                2 if phase == Some(Phase::Running)
+                    && skin.as_ref().is_some_and(|s| {
+                        s.active != 0 && s.progress >= 1.0 && s.rendered != 0 && s.landscape == 0
+                    }) =>
+                {
+                    self.morph_in.set(self.lowest.get() < 1.0);
+                    assert_eq!(state.skin.as_deref(), Some("nes"));
+                    next();
+                }
+                3 => {
+                    // Learn the window frame once, then size the screen exactly.
+                    let skin_now = skin.as_ref().unwrap();
+                    let (w, h) = (
+                        skin_now.width / self.scale as i32,
+                        skin_now.height / self.scale as i32,
+                    );
+                    if self.frame.get().is_none() {
+                        self.frame.set(Some((390 - w, 844 - h)));
+                        if (w, h) != (390, 844) {
+                            drop(state);
+                            self.resize(&ui, 390, 844);
+                            return;
+                        }
+                    }
+                    if (w, h) != (390, 844) {
+                        return;
+                    }
+                    let skin = skin.unwrap();
+                    let overlay = nes();
+                    let lcd = &overlay.lcds[0];
+                    let lcd = (lcd.x, lcd.y, lcd.w);
+                    let dpad = overlay.hits.iter().find(|h| h.id == "dpad").unwrap();
+                    let a = overlay.hits.iter().find(|h| h.id == "a").unwrap();
+                    let r = dpad.w / 2.0 * 0.6;
+                    let (dx, dy) = Self::window_point(&skin, lcd, dpad.x + r, dpad.y - r);
+                    let (ax, ay) = Self::window_point(&skin, lcd, a.x, a.y);
+                    drop(state);
+                    // Two fingers at once: up-right on the D-pad, then A.
+                    assert!(ui.skin_touch(1, dx, dy, 0));
+                    assert!(ui.skin_touch(2, ax, ay, 0));
+                    assert_eq!(
+                        ui.skin_state().unwrap().pressed,
+                        2,
+                        "both parts are drawn pressed"
+                    );
+                    next();
+                }
+                4 => {
+                    drop(state);
+                    if let Ok(capture) = ui.capture() {
+                        if held(&capture, 0) && held(&capture, 2) && held(&capture, 17) {
+                            self.reached.set(true);
+                            let overlay = nes();
+                            let dpad = overlay.hits.iter().find(|h| h.id == "dpad").unwrap();
+                            let a = overlay.hits.iter().find(|h| h.id == "a").unwrap();
+                            let skin = ui.skin_state().unwrap();
+                            let lcd = (overlay.lcds[0].x, overlay.lcds[0].y, overlay.lcds[0].w);
+                            let (dx, dy) = Self::window_point(&skin, lcd, dpad.x, dpad.y);
+                            let (ax, ay) = Self::window_point(&skin, lcd, a.x, a.y);
+                            assert!(ui.skin_touch(1, dx, dy, 2));
+                            assert!(ui.skin_touch(2, ax, ay, 2));
+                            next();
+                        }
+                    }
+                }
+                5 => {
+                    drop(state);
+                    if let Ok(capture) = ui.capture() {
+                        if !held(&capture, 0) && !held(&capture, 2) && !held(&capture, 17) {
+                            self.released.set(true);
+                            self.resize(&ui, 844, 390);
+                            next();
+                        }
+                    }
+                }
+                6 if skin
+                    .as_ref()
+                    .is_some_and(|s| s.landscape != 0 && s.rendered != 0 && s.active != 0) =>
+                {
+                    self.rotated.set(true);
+                    drop(state);
+                    self.resize(&ui, 390, 844);
+                    next();
+                }
+                // Every skin, both orientations: set it, wait for its render, keep a screenshot.
+                7 if skin
+                    .as_ref()
+                    .is_some_and(|s| s.landscape == 0 && s.rendered != 0)
+                    || self.index.get() > 0 =>
+                {
+                    let index = self.index.get();
+                    if index >= PHONE_SKINS.len() * 2 {
+                        let generation = state.active.as_ref().unwrap().generation;
+                        let system = state
+                            .systems
+                            .iter()
+                            .find(|s| s.id == "openemu.system.nes")
+                            .cloned();
+                        let handle = state
+                            .skins
+                            .as_ref()
+                            .unwrap()
+                            .game_skin("nes", system.as_ref());
+                        drop(state);
+                        ui.set_skin(handle.as_ref(), generation);
+                        self.resize(&ui, 390, 844);
+                        next();
+                        return;
+                    }
+                    let (id, landscape) = (PHONE_SKINS[index / 2], index % 2 == 1);
+                    if !self.waiting.get() {
+                        let generation = state.active.as_ref().unwrap().generation;
+                        let system = state
+                            .systems
+                            .iter()
+                            .find(|s| s.id == "openemu.system.nes")
+                            .cloned();
+                        let handle = state.skins.as_ref().unwrap().game_skin(id, system.as_ref());
+                        drop(state);
+                        ui.set_skin(handle.as_ref(), generation);
+                        let (w, h) = if landscape { (844, 390) } else { (390, 844) };
+                        self.resize(&ui, w, h);
+                        self.waiting.set(true);
+                        return;
+                    }
+                    let skin = skin.unwrap();
+                    let want = if landscape { 844 } else { 390 } * self.scale as i32;
+                    if skin.rendered == 0
+                        || (skin.landscape != 0) != landscape
+                        || skin.width != want
+                    {
+                        return;
+                    }
+                    drop(state);
+                    let name = format!(
+                        "{id}-{}@{}",
+                        if landscape { "landscape" } else { "portrait" },
+                        self.scale
+                    );
+                    assert!(
+                        ui.skin_save_png(&self.out.join(format!("{name}.png")))
+                            .unwrap(),
+                        "{name} screenshot"
+                    );
+                    self.report.borrow_mut().push_str(&format!(
+                        "{name}: {} x {} px, render {:.0} ms\n",
+                        skin.width, skin.height, skin.render_ms
+                    ));
+                    self.index.set(index + 1);
+                    self.waiting.set(false);
+                }
+                8 if skin
+                    .as_ref()
+                    .is_some_and(|s| s.landscape == 0 && s.rendered != 0) =>
+                {
+                    drop(state);
+                    application.post(Event::SkinCommand {
+                        command: crate::native_raw::OE_LINUX_UI_SKIN_EDIT as u32,
+                        target: Some("nes".into()),
+                        key: None,
+                        text: None,
+                        x: 0.0,
+                        y: 0.0,
+                    });
+                    next();
+                }
+                9 if skin.as_ref().is_some_and(|s| s.editor_open != 0) => {
+                    let overlay = nes();
+                    let a = overlay.hits.iter().find(|h| h.id == "a").unwrap();
+                    let (x, y) = (a.x + 21.0, a.y - 1.0);
+                    drop(state);
+                    if ui.skin_editor_drag("a", x, y).unwrap() {
+                        next();
+                    }
+                }
+                10 => {
+                    let path = application
+                        .config
+                        .paths
+                        .data
+                        .join("skins/overrides/nes.json");
+                    let Ok(text) = std::fs::read_to_string(&path) else {
+                        return;
+                    };
+                    let patch: serde_json::Value = serde_json::from_str(&text).unwrap();
+                    let moved = &patch["layouts"]["portrait"]["parts"]["a"];
+                    let original = nes().hits.into_iter().find(|h| h.id == "a").unwrap();
+                    assert_eq!(
+                        moved["x"].as_f64().unwrap() % 2.0,
+                        0.0,
+                        "x snaps to the 2 pt grid"
+                    );
+                    assert!(
+                        (moved["x"].as_f64().unwrap() - (original.x + 21.0)).abs() <= 3.0,
+                        "{patch}"
+                    );
+                    assert_eq!(
+                        patch["layouts"].as_object().unwrap().len(),
+                        1,
+                        "only the dragged part is patched"
+                    );
+                    drop(state);
+                    self.edited.set(1);
+                    application.post(Event::SkinCommand {
+                        command: crate::native_raw::OE_LINUX_UI_SKIN_EDIT_UNDO as u32,
+                        target: None,
+                        key: None,
+                        text: None,
+                        x: 0.0,
+                        y: 0.0,
+                    });
+                    next();
+                }
+                11 if !application
+                    .config
+                    .paths
+                    .data
+                    .join("skins/overrides/nes.json")
+                    .exists() =>
+                {
+                    drop(state);
+                    self.edited.set(2);
+                    application.post(Event::SkinCommand {
+                        command: crate::native_raw::OE_LINUX_UI_SKIN_EDIT_REDO as u32,
+                        target: None,
+                        key: None,
+                        text: None,
+                        x: 0.0,
+                        y: 0.0,
+                    });
+                    next();
+                }
+                12 if application
+                    .config
+                    .paths
+                    .data
+                    .join("skins/overrides/nes.json")
+                    .exists() =>
+                {
+                    drop(state);
+                    self.edited.set(3);
+                    application.post(Event::SkinCommand {
+                        command: crate::native_raw::OE_LINUX_UI_SKIN_EDIT_RESET_PART as u32,
+                        target: Some("a".into()),
+                        key: None,
+                        text: None,
+                        x: 0.0,
+                        y: 0.0,
+                    });
+                    next();
+                }
+                13 if !application
+                    .config
+                    .paths
+                    .data
+                    .join("skins/overrides/nes.json")
+                    .exists() =>
+                {
+                    drop(state);
+                    self.edited.set(4);
+                    application.post(Event::SkinCommand {
+                        command: crate::native_raw::OE_LINUX_UI_SKIN_EDIT_CLOSE as u32,
+                        target: None,
+                        key: None,
+                        text: None,
+                        x: 0.0,
+                        y: 0.0,
+                    });
+                    next();
+                }
+                14 if skin.as_ref().is_some_and(|s| s.editor_open == 0) => {
+                    drop(state);
+                    self.lowest.set(1.0);
+                    application.post(Event::CloseGame);
+                    next();
+                }
+                15 if state.asking_close.is_some() => {
+                    drop(state);
+                    application.post(Event::GameAction {
+                        id: String::new(),
+                        kind: 5,
+                        value: 0,
+                    });
+                    next();
+                }
+                16 if state.active.is_none()
+                    && skin
+                        .as_ref()
+                        .is_some_and(|s| s.active == 0 && s.progress <= 0.0) =>
+                {
+                    self.morph_out.set(self.lowest.get() < 1.0);
+                    drop(state);
+                    application.post(Event::Quit);
+                    next();
+                }
+                _ => {}
+            }
+        }
+    }
+    impl Delegate for PhoneDriver {
+        fn event(&self, event: Event) {
+            self.application.event(event);
+        }
+        fn dispatch(&self) {
+            self.application.dispatch();
+            self.advance();
+        }
+        fn poll(&self, time: f64) {
+            self.application.poll(time);
+            self.advance();
+        }
+        fn key_is_bound(&self, key: u32) -> bool {
+            self.application.key_is_bound(key)
+        }
+    }
+    #[test]
+    #[ignore = "requires isolated XDG, Xvfb, a session bus and the phone presentation; Scripts/test-native-phone-skins.sh"]
+    fn phone_skins_morph_render_touch_rotate_and_edit() -> Result<()> {
+        let config = Config {
+            application_id: "io.github.nmcmil.OpenLator.PhoneSkinsDiagnostic".into(),
+            audio: false,
+            ..Config::current()?
+        };
+        std::fs::create_dir_all(&config.paths.data)?;
+        std::fs::write(
+            config.paths.data.join("synthetic-input.nes"),
+            b"OpenEmu synthetic controller fixture; no game code.",
+        )?;
+        let out = std::env::var_os("DEV_ARTIFACT_DIR")
+            .map_or_else(std::env::temp_dir, PathBuf::from)
+            .join("skins");
+        std::fs::create_dir_all(&out)?;
+        let scale = std::env::var("GDK_SCALE")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(1);
+        let application = Rc::new(Application {
+            config,
+            ui: RefCell::new(Weak::new()),
+            state: RefCell::new(State::default()),
+            events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
+            overflow: Cell::new(false),
+        });
+        let driver = Rc::new(PhoneDriver {
+            application: application.clone(),
+            ui: RefCell::new(Weak::new()),
+            step: Cell::new(0),
+            index: Cell::new(0),
+            waiting: Cell::new(false),
+            lowest: Cell::new(1.0),
+            morph_in: Cell::new(false),
+            morph_out: Cell::new(false),
+            reached: Cell::new(false),
+            released: Cell::new(false),
+            rotated: Cell::new(false),
+            edited: Cell::new(0),
+            report: RefCell::new(String::new()),
+            ticks: Cell::new(0),
+            frame: Cell::new(None),
+            started: Cell::new(None),
+            out: out.clone(),
+            scale,
+        });
+        let ui = Rc::new(Ui::new(&application.config.application_id, driver.clone())?);
+        driver.ui.replace(Rc::downgrade(&ui));
+        application.ui.replace(Rc::downgrade(&ui));
+        // Frames and morph progress are sampled from polls as well as dispatches.
+        ui.set_poll_interval(16);
+        assert_eq!(application.run(&ui, &["phone-skins".into()])?, 0);
+        let report = driver.report.borrow().clone();
+        std::fs::write(out.join(format!("render-times@{scale}.txt")), &report)?;
+        eprint!("{report}");
+        assert_eq!(
+            driver.step.get(),
+            17,
+            "the phone driver finished every step"
+        );
+        assert!(driver.morph_in.get(), "the cover morphed into the skin");
+        assert!(
+            driver.morph_out.get(),
+            "the skin morphed back to the library"
+        );
+        assert!(
+            driver.reached.get(),
+            "D-pad up-right and A reached the core together"
+        );
+        assert!(
+            driver.released.get(),
+            "releasing both fingers released the core's buttons"
+        );
+        assert!(
+            driver.rotated.get(),
+            "rotation re-laid the skin out in landscape"
+        );
+        assert_eq!(driver.edited.get(), 4, "editor drag, undo, redo and reset");
+        assert_eq!(report.lines().count(), 28);
+        eprintln!(
+            "Phone skins at {scale}x: morph in and out, 12 skins x 2 orientations rendered, diagonal + A held to the core, rotation, editor drag/undo/redo/reset passed"
+        );
+        Ok(())
+    }
+
+    /// Real touches from a compositor (Scripts/test-native-real-touch.sh): the app
+    /// plays the fixture in the phone presentation and publishes where its parts
+    /// are; an injector touches them through the compositor's virtual touchscreen
+    /// and records when; every value the core receives is logged with its time.
+    struct RealTouchDriver {
+        application: Rc<Application>,
+        ui: RefCell<Weak<Ui>>,
+        step: Cell<u32>,
+        dir: PathBuf,
+        started: Instant,
+        report: RefCell<String>,
+        failures: RefCell<Vec<String>>,
+        closed_at: Cell<Option<Instant>>,
+        mark: Cell<Option<Instant>>,
+        sent: Cell<u32>,
+        menu: RefCell<(f64, f64)>,
+        saves_before: Cell<usize>,
+    }
+    fn monotonic_ns() -> i128 {
+        #[repr(C)]
+        struct Timespec {
+            seconds: i64,
+            nanoseconds: i64,
+        }
+        unsafe extern "C" {
+            fn clock_gettime(clock: i32, out: *mut Timespec) -> i32;
+        }
+        let mut now = Timespec {
+            seconds: 0,
+            nanoseconds: 0,
+        };
+        // SAFETY: CLOCK_MONOTONIC (1) into a valid timespec.
+        assert_eq!(unsafe { clock_gettime(1, &mut now) }, 0);
+        i128::from(now.seconds) * 1_000_000_000 + i128::from(now.nanoseconds)
+    }
+    impl RealTouchDriver {
+        /// Hands the injector its next command (cmd-N.json); it writes cmd-N.done.
+        fn send(&self, command: serde_json::Value) {
+            let n = self.sent.get() + 1;
+            self.sent.set(n);
+            let path = self.dir.join(format!("cmd-{n}.json"));
+            std::fs::write(path.with_extension("tmp"), command.to_string()).unwrap();
+            std::fs::rename(path.with_extension("tmp"), path).unwrap();
+        }
+        fn injector_idle(&self) -> bool {
+            let n = self.sent.get();
+            n == 0 || self.dir.join(format!("cmd-{n}.done")).exists()
+        }
+        /// One real tap on the control with this tooltip or words.
+        fn tap(&self, ui: &Ui, text: &str) -> bool {
+            match ui.widget_point(text) {
+                Some((x, y)) => {
+                    self.send(serde_json::json!({ "tap": [x, y] }));
+                    true
+                }
+                None => false,
+            }
+        }
+        fn fail(&self, message: String) {
+            self.failures.borrow_mut().push(message);
+        }
+        fn note(&self, line: String) {
+            let mut report = self.report.borrow_mut();
+            report.push_str(&line);
+            report.push('\n');
+        }
+        /// Next stage, with its clock reset.
+        fn go(&self, step: u32) {
+            self.step.set(step);
+            self.mark.set(Some(Instant::now()));
+        }
+        fn waited(&self) -> Duration {
+            self.mark.get().map_or(Duration::ZERO, |at| at.elapsed())
+        }
+        /// A picture of the window now, named for the screen width.
+        fn shot(
+            &self,
+            ui: &Ui,
+            bar: Option<crate::native_raw::OELinuxUIPhoneBar>,
+            name: &str,
+        ) -> bool {
+            let width = bar.map_or(0.0, |b| b.window_width);
+            let path = self.dir.join(format!("{name}-{width:.0}pt.png"));
+            // While a frame is pending the window has no picture to give: the caller
+            // tries again on a later turn.
+            matches!(ui.save_window_png(&path), Ok(true))
+        }
+        fn saves(&self) -> usize {
+            crate::repository::Library::open(&self.application.config.paths.database())
+                .and_then(|library| library.saves(None))
+                .map_or(0, |saves| saves.len())
+        }
+        /// A stage that saw nothing in 10 s fails, and the run ends with the close.
+        fn stage_timeout(&self, ui: &Ui, what: &str) {
+            if self.waited() > Duration::from_secs(10) {
+                self.fail(format!("{what} (stage {})", self.step.get()));
+                self.closed_at.set(Some(Instant::now()));
+                self.go(100);
+                assert!(ui.close_for_test());
+            }
+        }
+        fn analyze(&self, ui: &Ui, text: &str) {
+            let anchor = (Instant::now(), monotonic_ns());
+            let to_ns = |at: Instant| anchor.1 - anchor.0.duration_since(at).as_nanos() as i128;
+            let events: serde_json::Value = serde_json::from_str(text).unwrap();
+            // Core edges per control, in order.
+            let mut last: BTreeMap<String, bool> = BTreeMap::new();
+            let mut edges: BTreeMap<String, VecDeque<(bool, i128)>> = BTreeMap::new();
+            let log = crate::session::input_log();
+            let dump: Vec<_> = log
+                .iter()
+                .map(|(c, v, at)| serde_json::json!([c, v, to_ns(*at) as i64]))
+                .collect();
+            std::fs::write(
+                self.dir.join("core.json"),
+                serde_json::Value::from(dump).to_string(),
+            )
+            .unwrap();
+            for (control, value, at) in log {
+                // The fixture's controls are its system's (OENESButtonA): the
+                // injector names the buttons.
+                let control = control.trim_start_matches("OENESButton").to_owned();
+                let on = value != 0.0;
+                if last.get(&control).copied().unwrap_or(false) != on {
+                    last.insert(control.clone(), on);
+                    edges.entry(control).or_default().push_back((on, to_ns(at)));
+                }
+            }
+            let mut report = self.report.borrow_mut();
+            let mut failures = self.failures.borrow_mut();
+            let mut by_scenario: BTreeMap<String, (u32, u32, Vec<f64>)> = BTreeMap::new();
+            for event in events["expect"].as_array().unwrap() {
+                let scenario = event["scenario"].as_str().unwrap().to_owned();
+                let control = event["control"].as_str().unwrap();
+                let pressed = event["pressed"].as_bool().unwrap();
+                let at = event["t"].as_i64().unwrap() as i128;
+                let entry = by_scenario.entry(scenario.clone()).or_default();
+                entry.0 += 1;
+                // The first edge of this kind from the touch on (a second at most);
+                // anything before it that no touch asked for is spurious.
+                let queue = edges.entry(control.to_owned()).or_default();
+                let found = queue.iter().position(|(on, t)| {
+                    *on == pressed && *t >= at - 2_000_000 && *t <= at + 1_000_000_000
+                });
+                match found {
+                    Some(index) => {
+                        for (on, t) in queue.drain(..index) {
+                            failures.push(format!(
+                                "{scenario}: unexpected {control} {} at {t}",
+                                if on { "press" } else { "release" }
+                            ));
+                        }
+                        let (_, t) = queue.pop_front().unwrap();
+                        entry.2.push((t - at) as f64 / 1e6);
+                    }
+                    None => {
+                        entry.1 += 1;
+                        failures.push(format!(
+                            "{scenario}: {control} {} sent at {at} never reached the core",
+                            if pressed { "press" } else { "release" }
+                        ));
+                    }
+                }
+            }
+            for (control, rest) in &edges {
+                if !rest.is_empty() {
+                    failures.push(format!(
+                        "{} unexpected {control} edges: {rest:?}",
+                        rest.len()
+                    ));
+                }
+            }
+            for (control, on) in &last {
+                if *on {
+                    failures.push(format!("{control} is still held at the end"));
+                }
+            }
+            let mut all = Vec::new();
+            for (scenario, (count, dropped, latencies)) in &by_scenario {
+                let max = latencies.iter().copied().fold(0.0, f64::max);
+                let mean = latencies.iter().sum::<f64>() / latencies.len().max(1) as f64;
+                report.push_str(&format!(
+                    "{scenario}: {count} edges, {dropped} dropped, latency mean {mean:.2} ms, max {max:.2} ms\n"
+                ));
+                all.extend(latencies.iter().copied());
+            }
+            all.sort_by(f64::total_cmp);
+            let pct = |p: f64| {
+                all.get(((all.len() as f64 - 1.0) * p).round() as usize)
+                    .copied()
+                    .unwrap_or(0.0)
+            };
+            report.push_str(&format!(
+                "all: {} edges, median {:.2} ms, p95 {:.2} ms, max {:.2} ms\n",
+                all.len(),
+                pct(0.5),
+                pct(0.95),
+                pct(1.0)
+            ));
+            // Under a frame (16 ms) for 95% of edges, and at most one edge as late as
+            // two frames (the measure includes the compositor, a software one in tests).
+            let late = all.iter().filter(|ms| **ms >= 32.0).count();
+            if pct(0.95) >= 16.0 || late > 1 {
+                failures.push(format!(
+                    "press-to-core latency p95 {:.2} ms, max {:.2} ms",
+                    pct(0.95),
+                    pct(1.0)
+                ));
+            }
+            if let Some(skin) = ui.skin_state() {
+                report.push_str(&format!("skin view: {} touch events\n", skin.touch_events));
+            }
+        }
+        fn advance(&self) {
+            let ui = self.ui.borrow().upgrade().unwrap();
+            if self.started.elapsed() >= Duration::from_secs(300) {
+                self.fail(format!("timed out at step {}", self.step.get()));
+                ui.quit();
+                return;
+            }
+            let step = self.step.get();
+            // Every stage waits for the injector's last touch to be done.
+            if !self.injector_idle() || step >= 100 {
+                return;
+            }
+            let application = &self.application;
+            let skin = ui.skin_state();
+            let bar = ui.phone_bar();
+            let state = application.state.borrow();
+            let phase = state.active.as_ref().map(|active| active.phase.clone());
+            let loaded =
+                state.ready && state.loaded == 1 && !state.importing && !state.page_pending;
+            let ready = state.ready && !state.page_pending;
+            drop(state);
+            match step {
+                0 if ready => {
+                    assert!(ui.resize_for_test(-1, -1));
+                    application.post(Event::Import {
+                        path: application.config.paths.data.join("synthetic-input.nes"),
+                        origin: 0,
+                    });
+                    self.go(1);
+                }
+                1 if loaded => {
+                    let Some(bar) = bar else { return };
+                    if bar.bar_width < 1.0 || self.waited() < Duration::from_millis(500) {
+                        return;
+                    }
+                    if bar.bar_x < 8.0 || bar.bar_x + bar.bar_width > bar.window_width - 8.0 {
+                        self.fail(format!(
+                            "library bar touches an edge: {} + {} of {}",
+                            bar.bar_x, bar.bar_width, bar.window_width
+                        ));
+                    }
+                    if bar.truncated_labels != 0 || bar.view_controls != 1 {
+                        self.fail(format!(
+                            "library bar: {} labels cut short, {} view controls",
+                            bar.truncated_labels, bar.view_controls
+                        ));
+                    }
+                    self.note(format!(
+                        "library {:.0} pt wide: bar {:.0}..{:.0}, {} labels, none cut short, one view control",
+                        bar.window_width,
+                        bar.bar_x,
+                        bar.bar_x + bar.bar_width,
+                        bar.labels
+                    ));
+                    // The seat gains its touchscreen with the first touch: a warm-up
+                    // tap on the page heading, where nothing reacts.
+                    self.send(serde_json::json!({ "tap": [bar.window_width / 2.0, 6.0] }));
+                    self.go(10);
+                }
+                // The Library picker opens (the bar grows) and switches to Save states.
+                10 => {
+                    if self.tap(&ui, "Browse") {
+                        self.go(11);
+                    } else {
+                        self.stage_timeout(&ui, "no Browse picker in the library bar");
+                    }
+                }
+                11 => {
+                    if bar.is_some_and(|b| b.grown != 0) && ui.widget_point("Save states").is_some()
+                    {
+                        if !self.shot(&ui, bar, "library-picker")
+                            && self.waited() < Duration::from_secs(2)
+                        {
+                            return;
+                        }
+                        self.tap(&ui, "Save states");
+                        self.go(12);
+                    } else {
+                        self.stage_timeout(&ui, "a tap on Library did not open the picker");
+                    }
+                }
+                12 => {
+                    if bar.is_some_and(|b| b.section == 1 && b.grown == 0) {
+                        if self.tap(&ui, "Browse") {
+                            self.note(
+                                "Library picker: opened by a tap, switched to Save states".into(),
+                            );
+                            self.go(13);
+                        }
+                    } else {
+                        self.stage_timeout(&ui, "the picker did not switch to Save states");
+                    }
+                }
+                13 => {
+                    if bar.is_some_and(|b| b.grown != 0) && self.tap(&ui, "Library") {
+                        self.go(14);
+                    } else {
+                        self.stage_timeout(&ui, "the picker did not open again");
+                    }
+                }
+                // The View button grows the bar into the views: List, then Grid again.
+                14 => {
+                    if bar.is_some_and(|b| b.section == 0 && b.grown == 0)
+                        && self.waited() > Duration::from_millis(300)
+                        && self.tap(&ui, "View")
+                    {
+                        self.go(15);
+                    } else {
+                        self.stage_timeout(&ui, "back in the Library, no View button");
+                    }
+                }
+                15 => {
+                    if bar.is_some_and(|b| b.grown != 0) && ui.widget_point("List").is_some() {
+                        if !self.shot(&ui, bar, "library-view")
+                            && self.waited() < Duration::from_secs(2)
+                        {
+                            return;
+                        }
+                        self.tap(&ui, "List");
+                        self.go(16);
+                    } else {
+                        self.stage_timeout(
+                            &ui,
+                            "a tap on View did not grow the bar into the views",
+                        );
+                    }
+                }
+                16 => {
+                    if bar.is_some_and(|b| b.view == 2 && b.grown == 0) {
+                        if self.waited() > Duration::from_millis(300) && self.tap(&ui, "View") {
+                            self.go(17);
+                        }
+                    } else {
+                        self.stage_timeout(&ui, "List did not switch the view");
+                    }
+                }
+                17 => {
+                    if bar.is_some_and(|b| b.grown != 0) && self.tap(&ui, "Grid") {
+                        self.go(18);
+                    } else {
+                        self.stage_timeout(&ui, "View did not grow the bar the second time");
+                    }
+                }
+                // One real tap on the cover opens the game (phones and touch input).
+                18 => match (
+                    bar.is_some_and(|b| b.view == 0 && b.grown == 0)
+                        && self.waited() > Duration::from_millis(500),
+                    ui.first_game_point(),
+                ) {
+                    (true, Some((x, y))) => {
+                        self.note(
+                            "View button: grew the bar, switched to List and back to Grid".into(),
+                        );
+                        self.send(serde_json::json!({ "tap": [x, y] }));
+                        self.go(2);
+                    }
+                    _ => self.stage_timeout(&ui, "Grid did not come back"),
+                },
+                2 if phase == Some(Phase::Running)
+                    && skin.as_ref().is_some_and(|s| {
+                        s.active != 0 && s.progress >= 1.0 && s.rendered != 0 && s.landscape == 0
+                    }) =>
+                {
+                    let skin = skin.unwrap();
+                    let resolved = openlator_skins::Catalog::new(None).resolve("nes").unwrap();
+                    let overlay = openlator_skins::overlay::overlay(
+                        &resolved,
+                        openlator_skins::Orientation::Portrait,
+                    );
+                    let lcd = &overlay.lcds[0];
+                    let lcd = (lcd.x, lcd.y, lcd.w);
+                    let point = |id: &str| {
+                        let hit = overlay.hits.iter().find(|h| h.id == id).unwrap();
+                        let (x, y) = PhoneDriver::window_point(&skin, lcd, hit.x, hit.y);
+                        let (ex, _) =
+                            PhoneDriver::window_point(&skin, lcd, hit.x + hit.w / 2.0, hit.y);
+                        (x, y, ex - x)
+                    };
+                    let (dx, dy, dr) = point("dpad");
+                    let (ax, ay, _) = point("a");
+                    let (bx, by, _) = point("b");
+                    let (mx, my, _) = point("menu");
+                    crate::session::log_inputs(true);
+                    *self.menu.borrow_mut() = (mx, my);
+                    self.note("single tap on the cover opened the game".into());
+                    self.send(serde_json::json!({ "scenarios": {
+                        "dpad": [dx, dy, dr], "a": [ax, ay], "b": [bx, by],
+                    }}));
+                    self.go(3);
+                }
+                2 => self.stage_timeout(&ui, "a single tap on the cover did not open the game"),
+                3 => {
+                    let Ok(text) = std::fs::read_to_string(self.dir.join("events.json")) else {
+                        return;
+                    };
+                    self.analyze(&ui, &text);
+                    // Playing: the in-game bar is tucked into its handle, off the controls.
+                    let bar = bar.unwrap();
+                    if bar.hud_shown != 0 || bar.hud_handle == 0 {
+                        self.fail(format!(
+                            "while playing the in-game bar is not tucked away (shown {}, handle {})",
+                            bar.hud_shown, bar.hud_handle
+                        ));
+                    }
+                    let (mx, my) = *self.menu.borrow();
+                    self.send(serde_json::json!({ "tap": [mx, my] }));
+                    self.go(20);
+                }
+                // Menu brings the bar back; Volume's panel holds it past the tuck time.
+                20 => {
+                    if bar.is_some_and(|b| b.hud_shown != 0) {
+                        if self.tap(&ui, "Volume") {
+                            self.note(format!(
+                                "in-game bar: back with Menu after {:.0} ms",
+                                self.waited().as_secs_f64() * 1000.0
+                            ));
+                            self.go(21);
+                        }
+                    } else {
+                        self.stage_timeout(&ui, "Menu did not bring the in-game bar back");
+                    }
+                }
+                21 => {
+                    let b = bar.unwrap();
+                    if b.grown != 0
+                        && self.waited() > Duration::from_millis(300)
+                        && !self
+                            .dir
+                            .join(format!("game-volume-{:.0}pt.png", b.window_width))
+                            .exists()
+                    {
+                        let _ = self.shot(&ui, bar, "game-volume");
+                    }
+                    if b.hud_shown == 0 {
+                        self.fail("the in-game bar tucked away with its Volume panel open".into());
+                        self.go(26);
+                    } else if b.grown != 0 && self.waited() > Duration::from_secs(5) {
+                        if self.tap(&ui, "Volume") {
+                            self.note("in-game bar: stayed 5 s with the Volume panel open".into());
+                            self.go(22);
+                        }
+                    } else if b.grown == 0 {
+                        self.stage_timeout(&ui, "Volume did not open its panel");
+                    }
+                }
+                // Then a tap inside the bar every 1.5 s, four times: it stays up throughout.
+                22..=25 => {
+                    let b = bar.unwrap();
+                    if b.hud_shown == 0 {
+                        self.fail(format!(
+                            "the in-game bar tucked away while in use (after tap {})",
+                            step - 22
+                        ));
+                        self.go(26);
+                    } else if b.grown == 0
+                        && self.waited() > Duration::from_millis(1500)
+                        && self.tap(&ui, "Pause Game")
+                    {
+                        self.go(step + 1);
+                    }
+                }
+                // Untouched, it tucks away again.
+                26 => {
+                    let b = bar.unwrap();
+                    if b.hud_shown == 0 {
+                        self.note(format!(
+                            "in-game bar: stayed through 4 taps over 6 s, tucked {:.1} s after the last",
+                            self.waited().as_secs_f64()
+                        ));
+                        let (mx, my) = *self.menu.borrow();
+                        self.send(serde_json::json!({ "tap": [mx, my] }));
+                        self.go(27);
+                    } else if self.waited() > Duration::from_secs(8) {
+                        self.fail("the in-game bar never tucked away after use".into());
+                        let (mx, my) = *self.menu.borrow();
+                        self.send(serde_json::json!({ "tap": [mx, my] }));
+                        self.go(27);
+                    }
+                }
+                // Save grows the bar; New snapshot writes a state and says "Saved".
+                27 => {
+                    if bar.is_some_and(|b| b.hud_shown != 0 && b.paused == 0)
+                        && self.tap(&ui, "Save game")
+                    {
+                        self.saves_before.set(self.saves());
+                        self.go(28);
+                    } else {
+                        self.stage_timeout(&ui, "Menu did not bring the bar back for Save");
+                    }
+                }
+                28 => {
+                    if bar.is_some_and(|b| b.grown != 0)
+                        && ui.widget_point("New snapshot").is_some()
+                    {
+                        if !self.shot(&ui, bar, "game-save")
+                            && self.waited() < Duration::from_secs(2)
+                        {
+                            return;
+                        }
+                        self.tap(&ui, "New snapshot");
+                        self.go(29);
+                    } else {
+                        self.stage_timeout(&ui, "Save did not grow the bar");
+                    }
+                }
+                29 => {
+                    let saves = self.saves();
+                    if saves > self.saves_before.get() && bar.is_some_and(|b| b.notice != 0) {
+                        self.note(format!(
+                            "Save > New snapshot: {saves} state(s), \"Saved\" in the bar after {:.0} ms",
+                            self.waited().as_secs_f64() * 1000.0
+                        ));
+                        self.saves_before.set(saves);
+                        self.go(30);
+                    } else {
+                        self.stage_timeout(
+                            &ui,
+                            "New snapshot made no state or no \"Saved\" notice",
+                        );
+                    }
+                }
+                // The notice, drawn (a moment after it came up); then the phone shell
+                // closes the window mid-game: quick-saved and quit within a second.
+                30 if self.waited() > Duration::from_millis(400) => {
+                    if !self.shot(&ui, bar, "game-saved")
+                        && self.waited() < Duration::from_millis(1800)
+                    {
+                        return;
+                    }
+                    self.closed_at.set(Some(Instant::now()));
+                    self.go(100);
+                    self.send(serde_json::json!({ "end": true }));
+                    assert!(ui.close_for_test());
+                }
+                _ => {}
+            }
+        }
+    }
+    impl Delegate for RealTouchDriver {
+        fn event(&self, event: Event) {
+            self.application.event(event);
+        }
+        fn dispatch(&self) {
+            self.application.dispatch();
+            self.advance();
+        }
+        fn poll(&self, time: f64) {
+            self.application.poll(time);
+            self.advance();
+        }
+        fn key_is_bound(&self, key: u32) -> bool {
+            self.application.key_is_bound(key)
+        }
+    }
+    #[test]
+    #[ignore = "requires a Wayland compositor with a virtual touchscreen and the injector; Scripts/test-native-real-touch.sh"]
+    fn phone_real_touch_latency_and_drops() -> Result<()> {
+        let dir = PathBuf::from(std::env::var_os("OE_TOUCH_DIR").expect("OE_TOUCH_DIR"));
+        let config = Config {
+            application_id: "io.github.nmcmil.OpenLator.RealTouchDiagnostic".into(),
+            audio: false,
+            ..Config::current()?
+        };
+        std::fs::create_dir_all(&config.paths.data)?;
+        std::fs::write(
+            config.paths.data.join("synthetic-input.nes"),
+            b"OpenEmu synthetic controller fixture; no game code.",
+        )?;
+        let application = Rc::new(Application {
+            config,
+            ui: RefCell::new(Weak::new()),
+            state: RefCell::new(State::default()),
+            events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
+            overflow: Cell::new(false),
+        });
+        let driver = Rc::new(RealTouchDriver {
+            application: application.clone(),
+            ui: RefCell::new(Weak::new()),
+            step: Cell::new(0),
+            dir: dir.clone(),
+            started: Instant::now(),
+            report: RefCell::new(String::new()),
+            failures: RefCell::new(Vec::new()),
+            closed_at: Cell::new(None),
+            mark: Cell::new(None),
+            sent: Cell::new(0),
+            menu: RefCell::new((0.0, 0.0)),
+            saves_before: Cell::new(0),
+        });
+        let ui = Rc::new(Ui::new(&application.config.application_id, driver.clone())?);
+        driver.ui.replace(Rc::downgrade(&ui));
+        application.ui.replace(Rc::downgrade(&ui));
+        ui.set_poll_interval(16);
+        assert_eq!(application.run(&ui, &["real-touch".into()])?, 0);
+        let closing = driver.closed_at.get().map(|at| at.elapsed());
+        let saves = crate::repository::Library::open(&application.config.paths.database())?
+            .saves(None)?
+            .len();
+        driver.report.borrow_mut().push_str(&format!(
+            "close during play: quit after {:.0} ms, {} quick save\n",
+            closing.unwrap_or_default().as_secs_f64() * 1000.0,
+            saves.saturating_sub(driver.saves_before.get())
+        ));
+        let report = driver.report.borrow().clone();
+        std::fs::write(dir.join("report.txt"), &report)?;
+        eprint!("{report}");
+        let failures = driver.failures.borrow();
+        assert!(
+            failures.is_empty(),
+            "real touch failures:\n{}",
+            failures.join("\n")
+        );
+        assert_eq!(driver.step.get(), 100, "the driver finished");
+        assert!(
+            closing.is_some_and(|c| c < Duration::from_secs(1)),
+            "a close during play quits within a second ({closing:?})"
+        );
+        assert_eq!(
+            saves,
+            driver.saves_before.get() + 1,
+            "the close quick-saved the game"
+        );
+        Ok(())
+    }
+
+    /// The Continue sheet on a phone: dismissing it starts nothing; Start Over and
+    /// Continue each do what they say.
+    struct ContinueDriver {
+        application: Rc<Application>,
+        ui: RefCell<Weak<Ui>>,
+        step: Cell<u32>,
+        mark: Cell<Instant>,
+        report: RefCell<Vec<String>>,
+    }
+    impl ContinueDriver {
+        fn age_hardware_save(&self, game: &str) {
+            let paths = &self.application.config.paths;
+            let rom = crate::repository::Library::open(&paths.database())
+                .unwrap()
+                .rom_for_game(game)
+                .unwrap()
+                .unwrap();
+            let save = crate::hardware_save::HardwareSave::for_rom(paths, &rom);
+            if !save.path().exists() {
+                std::fs::create_dir_all(save.path().parent().unwrap()).unwrap();
+                std::fs::write(save.path(), [0u8; 16]).unwrap();
+            }
+            let old = std::time::SystemTime::now() - Duration::from_secs(600);
+            std::fs::File::options()
+                .write(true)
+                .open(save.path())
+                .unwrap()
+                .set_modified(old)
+                .unwrap();
+        }
+        fn go(&self, step: u32) {
+            self.step.set(step);
+            self.mark.set(Instant::now());
+        }
+        fn advance(&self) {
+            let ui = self.ui.borrow().upgrade().unwrap();
+            let application = &self.application;
+            let step = self.step.get();
+            if self.mark.get().elapsed() > Duration::from_secs(30) {
+                let state = application.state.borrow();
+                self.report.borrow_mut().push(format!(
+                    "timed out at step {step} (phase {:?}, notice {:?}, restore {:?})",
+                    state.active.as_ref().map(|a| a.phase.clone()),
+                    state.notice,
+                    state.restore_on_start
+                ));
+                drop(state);
+                ui.quit();
+                return;
+            }
+            let state = application.state.borrow();
+            let phase = state.active.as_ref().map(|active| active.phase.clone());
+            let playing = phase == Some(Phase::Running);
+            let idle = state.active.is_none() && !state.page_pending && state.close.is_none();
+            let game = || {
+                crate::repository::Library::open(&application.config.paths.database())
+                    .unwrap()
+                    .game_summaries(&Filter::default(), 1, 0)
+                    .unwrap()
+                    .remove(0)
+                    .game
+                    .id
+            };
+            let saves = || {
+                crate::repository::Library::open(&application.config.paths.database())
+                    .and_then(|library| library.saves(None))
+                    .map_or(0, |saves| saves.len())
+            };
+            let notice = state.notice.clone();
+            let waited = self.mark.get().elapsed();
+            let ready = state.ready && !state.page_pending;
+            let loaded = state.loaded == 1 && !state.importing && !state.page_pending;
+            drop(state);
+            match step {
+                0 if ready => {
+                    application.post(Event::Import {
+                        path: application.config.paths.data.join("synthetic-input.nes"),
+                        origin: 0,
+                    });
+                    self.go(1);
+                }
+                1 if loaded => {
+                    application.post(Event::Play(game()));
+                    self.go(2);
+                }
+                // A quick save, then close without another.
+                2 if playing && waited > Duration::from_millis(500) => {
+                    application.post(Event::Save);
+                    self.go(3);
+                }
+                3 if saves() == 1 => {
+                    application.post(Event::CloseGame);
+                    self.go(4);
+                }
+                4 => {
+                    // "Quick save before closing?": Don't Save, on the sheet itself.
+                    if application.state.borrow().asking_close.is_some()
+                        && ui.answer_sheet_for_test(3)
+                    {
+                        self.go(5);
+                    }
+                }
+                // Play: the sheet asks (the quick save is well past the game's own
+                // save, made ten minutes older here); dismissing it starts nothing.
+                5 if idle => {
+                    self.age_hardware_save(&game());
+                    application.post(Event::Play(game()));
+                    self.go(6);
+                }
+                6 if ui.answer_sheet_for_test(0) => self.go(7),
+                7 if waited > Duration::from_millis(1500) => {
+                    if phase.is_some() {
+                        self.report
+                            .borrow_mut()
+                            .push("dismissing the sheet started the game".into());
+                    }
+                    application.post(Event::Play(game()));
+                    self.go(8);
+                }
+                // Start Over: plays from the game's own save, not the quick save.
+                8 if ui.answer_sheet_for_test(2) => self.go(9),
+                9 if playing && waited > Duration::from_millis(800) => {
+                    if notice == "Saved game loaded" {
+                        self.report
+                            .borrow_mut()
+                            .push("Start Over loaded the quick save".into());
+                    }
+                    application.post(Event::CloseGame);
+                    self.go(10);
+                }
+                10 => {
+                    // "Quick save before closing?": Don't Save, on the sheet itself.
+                    if application.state.borrow().asking_close.is_some()
+                        && ui.answer_sheet_for_test(3)
+                    {
+                        self.go(11);
+                    }
+                }
+                11 if idle => {
+                    self.age_hardware_save(&game());
+                    application.post(Event::Play(game()));
+                    self.go(12);
+                }
+                // Continue: the quick save is loaded.
+                12 if ui.answer_sheet_for_test(1) => self.go(13),
+                13 if playing && notice == "Saved game loaded" => {
+                    self.go(14);
+                    ui.quit();
+                }
+                _ => {}
+            }
+        }
+    }
+    impl Delegate for ContinueDriver {
+        fn event(&self, event: Event) {
+            self.application.event(event);
+        }
+        fn dispatch(&self) {
+            self.application.dispatch();
+            self.advance();
+        }
+        fn poll(&self, time: f64) {
+            self.application.poll(time);
+            self.advance();
+        }
+        fn key_is_bound(&self, key: u32) -> bool {
+            self.application.key_is_bound(key)
+        }
+    }
+    #[test]
+    #[ignore = "requires isolated XDG, Xvfb, a session bus and the phone presentation; Scripts/test-native-phone-skins.sh"]
+    fn continue_sheet_dismiss_start_over_and_continue() -> Result<()> {
+        let config = Config {
+            application_id: "io.github.nmcmil.OpenLator.ContinueDiagnostic".into(),
+            audio: false,
+            ..Config::current()?
+        };
+        std::fs::create_dir_all(&config.paths.data)?;
+        std::fs::write(
+            config.paths.data.join("synthetic-input.nes"),
+            b"OpenEmu synthetic controller fixture; no game code.",
+        )?;
+        let application = Rc::new(Application {
+            config,
+            ui: RefCell::new(Weak::new()),
+            state: RefCell::new(State::default()),
+            events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
+            overflow: Cell::new(false),
+        });
+        let driver = Rc::new(ContinueDriver {
+            application: application.clone(),
+            ui: RefCell::new(Weak::new()),
+            step: Cell::new(0),
+            mark: Cell::new(Instant::now()),
+            report: RefCell::new(Vec::new()),
+        });
+        let ui = Rc::new(Ui::new(&application.config.application_id, driver.clone())?);
+        driver.ui.replace(Rc::downgrade(&ui));
+        application.ui.replace(Rc::downgrade(&ui));
+        ui.set_poll_interval(16);
+        assert_eq!(application.run(&ui, &["continue-sheet".into()])?, 0);
+        let report = driver.report.borrow();
+        assert!(report.is_empty(), "continue sheet: {}", report.join("; "));
+        assert_eq!(driver.step.get(), 14, "the driver finished");
+        eprintln!(
+            "Continue sheet: dismiss starts nothing, Start Over plays from the game's own save, Continue loads the quick save"
         );
         Ok(())
     }

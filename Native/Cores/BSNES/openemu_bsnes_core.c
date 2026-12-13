@@ -1,7 +1,12 @@
 // Copyright (c) 2026 OpenLator contributors
 // SPDX-License-Identifier: BSD-3-Clause
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "openlator_core.h"
+#include "openlator_core_log.h"
+#include <stdarg.h>
 
 #include <dlfcn.h>
 #include <errno.h>
@@ -28,6 +33,7 @@
 #define RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE 17u
 #define RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY 31u
 #define RETRO_ENVIRONMENT_GET_CORE_OPTIONS_VERSION 52u
+#define RETRO_ENVIRONMENT_GET_LOG_INTERFACE 27u
 
 enum retro_pixel_format {
     RETRO_PIXEL_FORMAT_0RGB1555 = 0,
@@ -133,9 +139,26 @@ static bool reserve(void **storage, size_t *capacity, size_t bytes) {
     return true;
 }
 
+/* The engine's messages: warnings and errors only (OPENLATOR_CORE_LOG=debug for
+ * all), rate-limited and never blocking. Without this interface the engine
+ * prints straight to stderr. */
+static OECoreLogState bsnes_log_state = OE_CORE_LOG_STATE_INIT;
+static void bsnes_log(int level, const char *format, ...) {
+    const int severity = level >= 3 ? OE_CORE_LOG_ERROR : level == 2 ? OE_CORE_LOG_WARN : level == 1 ? OE_CORE_LOG_INFO : OE_CORE_LOG_DEBUG;
+    if (format == NULL || !oe_core_log_wanted(&bsnes_log_state, severity)) return;
+    va_list arguments;
+    va_start(arguments, format);
+    oe_core_log_vemit(&bsnes_log_state, "bsnes", severity, format, arguments);
+    va_end(arguments);
+}
+struct oe_bsnes_log_callback {void (*log)(int, const char *, ...);};
 static bool environment_callback(unsigned command, void *data) {
     if (active_core == NULL) return false;
     switch (command) {
+    case RETRO_ENVIRONMENT_GET_LOG_INTERFACE:
+        if (data == NULL) return false;
+        ((struct oe_bsnes_log_callback *)data)->log = bsnes_log;
+        return true;
     case RETRO_ENVIRONMENT_GET_CAN_DUPE:
         if (data != NULL) *(bool *)data = true;
         return data != NULL;

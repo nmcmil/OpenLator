@@ -16,6 +16,8 @@ pub mod library_worker;
 pub mod metadata;
 pub mod paths;
 pub mod repository;
+#[cfg(feature = "native-ui")]
+pub mod skins;
 pub mod state;
 mod storage;
 
@@ -65,6 +67,9 @@ pub mod session;
 
 #[cfg(feature = "native-ui")]
 pub mod native;
+
+#[cfg(feature = "native-ui")]
+pub mod native_skin;
 
 pub mod video;
 

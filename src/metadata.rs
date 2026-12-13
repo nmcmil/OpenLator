@@ -222,6 +222,44 @@ pub(crate) mod tests {
                 .contains("Game%20Boy%20Color")
         );
     }
+    #[test]
+    fn mirror_urls_and_listing_resolve_minish_cap_by_region() {
+        let sources = ThumbnailSources::default();
+        let server = "https://thumbnails.libretro.com/Nintendo%20-%20Game%20Boy%20Advance/Named_Boxarts/Legend%20of%20Zelda%2C%20The%20-%20The%20Minish%20Cap%20%28USA%29.png";
+        assert_eq!(
+            sources.urls(server),
+            [
+                server.to_owned(),
+                "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Legend%20of%20Zelda%2C%20The%20-%20The%20Minish%20Cap%20%28USA%29.png".to_owned()
+            ]
+        );
+        assert_eq!(sources.urls("https://example.invalid/cover.png").len(), 1);
+        let listing = r#"{"sha":"x","tree":[
+            {"path":"Legend of Zelda, The - The Minish Cap (Europe) (En,Fr,De,Es,It).png","type":"blob"},
+            {"path":"Legend of Zelda, The - The Minish Cap (USA).png","type":"blob"},
+            {"path":"Legend of Zelda, The - The Minish Cap (Japan).png","type":"blob"},
+            {"path":"nested","type":"tree"},
+            {"path":"readme.txt","type":"blob"}],"truncated":false}"#;
+        let names = tree_names(listing);
+        assert_eq!(names.len(), 3);
+        assert!(tree_names("not json").is_empty());
+        let zelda = game("openemu.system.gba", "The Legend of Zelda: The Minish Cap");
+        let usa = Metadata {
+            region: Some("USA".into()),
+            ..Default::default()
+        };
+        let found = indexed_candidates(&names, Some(&usa), &zelda, None);
+        assert!(
+            found[0].ends_with("The%20Minish%20Cap%20%28USA%29.png"),
+            "{found:?}"
+        );
+        let europe = Metadata {
+            region: Some("Europe".into()),
+            ..Default::default()
+        };
+        let found = indexed_candidates(&names, Some(&europe), &zelda, None);
+        assert!(found[0].contains("%28Europe%29"), "{found:?}");
+    }
     pub(crate) fn catalog(path: &Path) -> Connection {
         let database = Connection::open(path).unwrap();
         database.execute_batch("CREATE TABLE systems(systemID INTEGER PRIMARY KEY,systemoeid TEXT,systemhashless,systemheader,systemserial);
@@ -407,11 +445,76 @@ pub fn thumbnail_repositories(system_id: &str) -> &'static [&'static str] {
 pub fn thumbnail_repository(system_id: &str) -> Option<&'static str> {
     thumbnail_repositories(system_id).first().copied()
 }
+/// libretro's thumbnail server, where box-art URLs are made first.
+const THUMBNAIL_SERVER: &str = "https://thumbnails.libretro.com";
 fn thumbnail_root(repository: &str) -> String {
-    format!(
-        "https://thumbnails.libretro.com/{}/Named_Boxarts",
-        component(repository)
-    )
+    format!("{THUMBNAIL_SERVER}/{}/Named_Boxarts", component(repository))
+}
+/// Where box art comes from, in order: libretro's thumbnail server, then the
+/// libretro-thumbnails mirror on GitHub (one repository per system: the system's
+/// folder name with its spaces as underscores). Either may be down or empty.
+#[derive(Clone, Debug)]
+pub struct ThumbnailSources {
+    /// The thumbnail server ("https://thumbnails.libretro.com").
+    pub server: String,
+    /// The mirror's raw files ("https://raw.githubusercontent.com/libretro-thumbnails").
+    pub raw: String,
+    /// The mirror's repository API, for the name listing.
+    pub api: String,
+    /// A private certificate authority (the loopback test fixture only).
+    pub authority: Option<std::path::PathBuf>,
+}
+impl Default for ThumbnailSources {
+    fn default() -> Self {
+        Self {
+            server: THUMBNAIL_SERVER.into(),
+            raw: "https://raw.githubusercontent.com/libretro-thumbnails".into(),
+            api: "https://api.github.com/repos/libretro-thumbnails".into(),
+            authority: None,
+        }
+    }
+}
+/// The mirror's repository for a system folder ("Nintendo - Game Boy Advance" ->
+/// "Nintendo_-_Game_Boy_Advance").
+pub fn mirror_repository(repository: &str) -> String {
+    repository.replace(' ', "_")
+}
+impl ThumbnailSources {
+    /// A box-art URL made against the thumbnail server, from each source in order.
+    pub fn urls(&self, url: &str) -> Vec<String> {
+        let mut urls = Vec::new();
+        let Some(rest) = url.strip_prefix(THUMBNAIL_SERVER) else {
+            urls.push(url.to_owned());
+            return urls;
+        };
+        urls.push(format!("{}{rest}", self.server));
+        // "/<System>/Named_Boxarts/<name>.png" on the mirror.
+        let mut parts = rest.trim_start_matches('/').splitn(2, '/');
+        if let (Some(system), Some(tail)) = (parts.next(), parts.next()) {
+            let system = percent_decode(system).unwrap_or_else(|| system.to_owned());
+            urls.push(format!(
+                "{}/{}/master/{tail}",
+                self.raw,
+                component(&mirror_repository(&system))
+            ));
+        }
+        urls
+    }
+}
+/// Box-art names (without ".png") in a GitHub git-trees listing.
+pub fn tree_names(listing: &str) -> Vec<String> {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(listing) else {
+        return Vec::new();
+    };
+    value["tree"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry["type"] == "blob")
+        .filter_map(|entry| entry["path"].as_str()?.strip_suffix(".png"))
+        .filter(|name| !name.is_empty() && name.len() <= 512 && !name.contains('/'))
+        .map(str::to_owned)
+        .collect()
 }
 pub fn artwork_candidates(metadata: Option<&Metadata>, game: &crate::domain::Game) -> Vec<String> {
     let mut candidates = Vec::new();
@@ -784,7 +887,13 @@ pub mod artwork {
         // C checks dimensions before allocating and never accesses GTK widgets.
         Ok(unsafe { crate::native_raw::oe_linux_platform_validate_artwork(path.as_ptr()) } != 0)
     }
-    fn cache(paths: &Paths, url: &str, timeout: Duration, cancel: &Cancellation) -> Result<String> {
+    fn cache(
+        paths: &Paths,
+        url: &str,
+        timeout: Duration,
+        sources: &ThumbnailSources,
+        cancel: &Cancellation,
+    ) -> Result<String> {
         cancel.check()?;
         let relative = relative_path(url);
         let destination = paths.artwork().join(&relative);
@@ -794,7 +903,14 @@ pub mod artwork {
         let parent = destination.parent().unwrap();
         std::fs::create_dir_all(parent)?;
         let staged = FileCleanup(parent.join(format!(".artwork-{}.download", crate::new_id())));
-        crate::http::download_with_timeout(url, &staged.0, 25 * 1024 * 1024, timeout, cancel)?;
+        crate::http::download_trusting(
+            url,
+            &staged.0,
+            25 * 1024 * 1024,
+            timeout,
+            cancel,
+            sources.authority.as_deref(),
+        )?;
         if !valid(&staged.0)? {
             return Err(invalid("Artwork server did not return a supported image."));
         }
@@ -804,12 +920,85 @@ pub mod artwork {
         File::open(parent)?.sync_all()?;
         Ok(relative)
     }
-    /// The system's published box-art names, cached for a week under Metadata.
-    /// A failed fetch is not retried for ten minutes, so one outage cannot spend
-    /// every game's time budget.
+    /// Downloads a small text resource (an index or a listing) from a source.
+    fn fetch_text(
+        url: &str,
+        directory: &Path,
+        sources: &ThumbnailSources,
+        cancel: &Cancellation,
+    ) -> Result<String> {
+        let staged = FileCleanup(directory.join(format!(".index-{}.download", crate::new_id())));
+        crate::http::download_trusting(
+            url,
+            &staged.0,
+            16 * 1024 * 1024,
+            Duration::from_secs(20),
+            cancel,
+            sources.authority.as_deref(),
+        )?;
+        Ok(std::fs::read_to_string(&staged.0)?)
+    }
+    /// The mirror's box-art names for a system: the git-trees listing of its
+    /// Named_Boxarts folder (by path; else the branch's tree, then the folder's).
+    /// Unauthenticated, the API allows 60 requests an hour: a refusal is just a miss.
+    fn mirror_names(
+        repository: &str,
+        directory: &Path,
+        sources: &ThumbnailSources,
+        cancel: &Cancellation,
+    ) -> Result<Vec<String>> {
+        let base = format!(
+            "{}/{}/git/trees",
+            sources.api,
+            super::component(&super::mirror_repository(repository))
+        );
+        if let Ok(listing) = fetch_text(
+            &format!("{base}/master:Named_Boxarts"),
+            directory,
+            sources,
+            cancel,
+        ) {
+            let names = super::tree_names(&listing);
+            if !names.is_empty() {
+                return Ok(names);
+            }
+        }
+        cancel.check()?;
+        let root: serde_json::Value = serde_json::from_str(&fetch_text(
+            &format!("{base}/master"),
+            directory,
+            sources,
+            cancel,
+        )?)
+        .map_err(|_| invalid("Box-art listing was not readable."))?;
+        let folder = root["tree"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["path"] == "Named_Boxarts" && entry["type"] == "tree")
+            .and_then(|entry| entry["sha"].as_str())
+            .filter(|sha| sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit()))
+            .ok_or_else(|| invalid("Box-art listing has no Named_Boxarts."))?
+            .to_owned();
+        let names = super::tree_names(&fetch_text(
+            &format!("{base}/{folder}"),
+            directory,
+            sources,
+            cancel,
+        )?);
+        if names.is_empty() {
+            return Err(invalid("Box-art listing was empty."));
+        }
+        Ok(names)
+    }
+    /// The system's published box-art names, cached for a week under Metadata:
+    /// the thumbnail server's index, or the mirror's listing when the server's is
+    /// empty or unreachable. A failed fetch is not retried for ten minutes, so one
+    /// outage cannot spend every game's time budget.
     fn thumbnail_names(
         paths: &Paths,
         repository: &str,
+        sources: &ThumbnailSources,
         cancel: &Cancellation,
     ) -> Result<Vec<String>> {
         use std::{collections::HashMap, sync::Mutex, sync::OnceLock};
@@ -830,10 +1019,11 @@ pub mod artwork {
                     .collect());
             }
         }
+        let key = format!("{}|{repository}", sources.server);
         if failed
             .lock()
             .map(|map| {
-                map.get(repository)
+                map.get(&key)
                     .is_some_and(|at| at.elapsed() < Duration::from_secs(600))
             })
             .unwrap_or(false)
@@ -842,28 +1032,24 @@ pub mod artwork {
         }
         cancel.check()?;
         std::fs::create_dir_all(&directory)?;
-        let staged = FileCleanup(directory.join(format!(".index-{}.download", crate::new_id())));
-        let url = format!("{}/", super::thumbnail_root(repository));
-        let fetched = crate::http::download_with_timeout(
-            &url,
-            &staged.0,
-            16 * 1024 * 1024,
-            Duration::from_secs(20),
-            cancel,
-        )
-        .and_then(|()| Ok(std::fs::read_to_string(&staged.0)?));
-        let page = match fetched {
-            Ok(page) => page,
-            Err(error) => {
-                if let Ok(mut map) = failed.lock() {
-                    map.insert(repository.to_owned(), Instant::now());
-                }
-                return Err(error);
-            }
-        };
-        let names = super::index_names(&page);
+        let url = format!(
+            "{}/{}/Named_Boxarts/",
+            sources.server,
+            super::component(repository)
+        );
+        let mut names = fetch_text(&url, &directory, sources, cancel)
+            .map(|page| super::index_names(&page))
+            .unwrap_or_default();
+        cancel.check()?;
         if names.is_empty() {
-            return Err(invalid("Box-art index was empty."));
+            names = mirror_names(repository, &directory, sources, cancel).unwrap_or_default();
+        }
+        cancel.check()?;
+        if names.is_empty() {
+            if let Ok(mut map) = failed.lock() {
+                map.insert(key, Instant::now());
+            }
+            return Err(invalid("Box-art index unavailable."));
         }
         let written = FileCleanup(directory.join(format!(".index-{}.txt", crate::new_id())));
         std::fs::write(&written.0, names.join("\n"))?;
@@ -871,10 +1057,95 @@ pub mod artwork {
         std::fs::rename(&written.0, &cached)?;
         Ok(names)
     }
+    /// Games whose art was not found wait before the automatic pass asks again:
+    /// an hour after the first miss, doubling to a week. Finding art (or the person
+    /// asking) clears it. Kept as "game<TAB>misses<TAB>seconds since the epoch".
+    fn misses_path(paths: &Paths) -> PathBuf {
+        paths.data.join("Metadata/artwork-misses.txt")
+    }
+    fn misses(paths: &Paths) -> std::collections::BTreeMap<String, (u32, u64)> {
+        std::fs::read_to_string(misses_path(paths))
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|line| {
+                let mut fields = line.split('\t');
+                let id = fields.next()?.to_owned();
+                let count = fields.next()?.parse().ok()?;
+                let at = fields.next()?.parse().ok()?;
+                Some((id, (count, at)))
+            })
+            .collect()
+    }
+    fn now() -> u64 {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |time| time.as_secs())
+    }
+    fn write_misses(paths: &Paths, misses: &std::collections::BTreeMap<String, (u32, u64)>) {
+        let text: String = misses
+            .iter()
+            .map(|(id, (count, at))| format!("{id}\t{count}\t{at}\n"))
+            .collect();
+        let _ = std::fs::create_dir_all(paths.data.join("Metadata"));
+        let _ = std::fs::write(misses_path(paths), text);
+    }
+    /// Whether the automatic pass should look for this game's art now.
+    pub fn due(paths: &Paths, game_id: &str) -> bool {
+        match misses(paths).get(game_id) {
+            None => true,
+            Some((count, at)) => {
+                let wait = (3600u64 << (*count).saturating_sub(1).min(8)).min(7 * 24 * 3600);
+                now() >= at.saturating_add(wait)
+            }
+        }
+    }
+    fn record(paths: &Paths, game_id: &str, found: bool) {
+        let mut all = misses(paths);
+        if found {
+            if all.remove(game_id).is_none() {
+                return;
+            }
+        } else {
+            let count = all.get(game_id).map_or(0, |(count, _)| *count);
+            all.insert(game_id.to_owned(), (count.saturating_add(1), now()));
+        }
+        write_misses(paths, &all);
+    }
     pub fn update(
         library: &mut Library,
         paths: &Paths,
         game_id: &str,
+        cancel: &Cancellation,
+    ) -> Result<()> {
+        update_from(
+            library,
+            paths,
+            game_id,
+            &ThumbnailSources::default(),
+            cancel,
+        )
+    }
+    /// Looks for a game's cover art: each candidate name from every source in
+    /// order. Found art is kept in Artwork/ and never fetched again; a miss waits
+    /// (see `due`) and says only "not found" (the automatic pass shows nothing).
+    pub fn update_from(
+        library: &mut Library,
+        paths: &Paths,
+        game_id: &str,
+        sources: &ThumbnailSources,
+        cancel: &Cancellation,
+    ) -> Result<()> {
+        let result = find(library, paths, game_id, sources, cancel);
+        if !(result.is_err() && cancel.is_cancelled()) {
+            record(paths, game_id, result.is_ok());
+        }
+        result
+    }
+    fn find(
+        library: &mut Library,
+        paths: &Paths,
+        game_id: &str,
+        sources: &ThumbnailSources,
         cancel: &Cancellation,
     ) -> Result<()> {
         let game = library
@@ -896,7 +1167,7 @@ pub mod artwork {
         let stem = rom.file_path.file_stem().and_then(|stem| stem.to_str());
         let mut candidates = Vec::new();
         for repository in super::thumbnail_repositories(&game.system_id) {
-            if let Ok(names) = thumbnail_names(paths, repository, cancel) {
+            if let Ok(names) = thumbnail_names(paths, repository, sources, cancel) {
                 candidates.extend(indexed_candidates_in(
                     repository,
                     &names,
@@ -911,16 +1182,46 @@ pub mod artwork {
                 candidates.push(url);
             }
         }
+        // Each name from the server, then from the mirror.
+        let candidates: Vec<String> =
+            candidates
+                .iter()
+                .flat_map(|url| sources.urls(url))
+                .fold(Vec::new(), |mut all, url| {
+                    if !all.contains(&url) {
+                        all.push(url);
+                    }
+                    all
+                });
         cancel.check()?;
         let deadline = Instant::now() + Duration::from_secs(45);
+        // A source that hangs (a timeout, not a quick 404) is left for this game, so
+        // the next one still gets its turn.
+        let mut stalled: Vec<&str> = Vec::new();
         for url in candidates {
             cancel.check()?;
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining < Duration::from_millis(1) {
                 break;
             }
-            if let Ok(relative) = cache(paths, &url, remaining.min(Duration::from_secs(10)), cancel)
-            {
+            let source = [sources.server.as_str(), sources.raw.as_str()]
+                .into_iter()
+                .find(|root| url.starts_with(root));
+            if source.is_some_and(|root| stalled.contains(&root)) {
+                continue;
+            }
+            let started = Instant::now();
+            let fetched = cache(
+                paths,
+                &url,
+                remaining.min(Duration::from_secs(10)),
+                sources,
+                cancel,
+            );
+            if fetched.is_err() && started.elapsed() > Duration::from_secs(5) {
+                stalled.extend(source);
+            }
+            if let Ok(relative) = fetched {
                 metadata.cover_url = Some(url);
                 cancel.check()?;
                 library.update_metadata(game_id, &metadata, Some(&relative))?;
@@ -929,7 +1230,7 @@ pub mod artwork {
         }
         cancel.check()?;
         Err(invalid(format!(
-            "Cover art is unavailable for {}.",
+            "No cover art found for {}.",
             game.display_title()
         )))
     }
@@ -974,6 +1275,130 @@ pub mod artwork {
                         .is_some()
                 );
             }
+        }
+        #[test]
+        fn a_miss_waits_and_found_art_clears_it() {
+            let (directory, _library, _game, _rom) = crate::repository::tests::fixture();
+            let paths = Paths::from_environment(&Default::default(), &directory.0);
+            paths.create().unwrap();
+            assert!(due(&paths, "a"));
+            record(&paths, "a", false);
+            assert!(!due(&paths, "a"), "a miss waits an hour");
+            assert!(due(&paths, "b"));
+            let mut all = misses(&paths);
+            all.insert("a".into(), (1, now() - 3601));
+            write_misses(&paths, &all);
+            assert!(due(&paths, "a"), "after the hour it is looked for again");
+            record(&paths, "a", false);
+            assert_eq!(misses(&paths)["a"].0, 2);
+            record(&paths, "a", true);
+            assert!(due(&paths, "a") && misses(&paths).is_empty());
+        }
+        /// The thumbnail server and its mirror, faked over loopback TLS
+        /// (Scripts/test-native-http.sh): the server's index is empty and its files
+        /// 404, so the mirror's listing and files are used; with both down the game
+        /// has no art yet, waits, and is found once a source is back.
+        #[test]
+        #[ignore = "requires the loopback TLS fixture; run Scripts/test-native-http.sh"]
+        fn thumbnail_mirror_fixture() {
+            let base =
+                std::env::var("OE_HTTP_FIXTURE_URL").expect("Run Scripts/test-native-http.sh");
+            let ca = std::path::PathBuf::from(std::env::var_os("OE_HTTP_FIXTURE_CA").unwrap());
+            let source = |server: &str, mirror: &str| ThumbnailSources {
+                server: format!("{base}/{server}"),
+                raw: format!("{base}/{mirror}/raw"),
+                api: format!("{base}/{mirror}/api"),
+                authority: Some(ca.clone()),
+            };
+            let cancel = Cancellation::default();
+            let setup = || {
+                let (directory, mut library, mut game, mut rom) =
+                    crate::repository::tests::fixture();
+                game.name = "The Legend of Zelda: The Minish Cap".into();
+                rom.file_name = "zelda.gba".into();
+                library.insert_game(&game, &rom, None).unwrap();
+                let paths = Paths::from_environment(&Default::default(), &directory.0);
+                paths.create().unwrap();
+                // An empty catalog: the title and the published names decide.
+                let catalog =
+                    super::super::tests::catalog(&paths.data.join("Metadata/openvgdb.sqlite"));
+                drop(catalog);
+                (directory, library, game, paths)
+            };
+            // Server empty: the mirror's listing finds Minish Cap (USA), from the mirror.
+            let (_directory, mut library, game, paths) = setup();
+            update_from(
+                &mut library,
+                &paths,
+                &game.id,
+                &source("empty", "mirror"),
+                &cancel,
+            )
+            .unwrap();
+            let found = library.game(&game.id).unwrap().unwrap();
+            assert!(found.artwork_path.is_some());
+            let cover: String = library
+                .connection
+                .query_row("SELECT source_url FROM artwork", [], |row| row.get(0))
+                .unwrap_or_default();
+            assert!(cover.contains("/mirror/raw/Nintendo_-_Game_Boy_Advance/master/Named_Boxarts/Legend%20of%20Zelda%2C%20The%20-%20The%20Minish%20Cap%20%28USA%29.png"), "{cover}");
+            // Fetched art is kept: the automatic pass never asks again, and a later
+            // explicit search that finds nothing leaves it as it is.
+            assert!(
+                update_from(
+                    &mut library,
+                    &paths,
+                    &game.id,
+                    &source("down", "down"),
+                    &cancel
+                )
+                .is_err()
+            );
+            assert!(
+                library
+                    .game(&game.id)
+                    .unwrap()
+                    .unwrap()
+                    .artwork_path
+                    .is_some()
+            );
+            // Both down: no art now, a wait before the automatic pass asks again.
+            let (_directory, mut library, game, paths) = setup();
+            let miss = update_from(
+                &mut library,
+                &paths,
+                &game.id,
+                &source("down", "down"),
+                &cancel,
+            );
+            assert!(
+                miss.is_err()
+                    && library
+                        .game(&game.id)
+                        .unwrap()
+                        .unwrap()
+                        .artwork_path
+                        .is_none()
+            );
+            assert!(!due(&paths, &game.id));
+            // Later (the server is back): found, and the wait is over.
+            update_from(
+                &mut library,
+                &paths,
+                &game.id,
+                &source("server", "down"),
+                &cancel,
+            )
+            .unwrap();
+            assert!(
+                library
+                    .game(&game.id)
+                    .unwrap()
+                    .unwrap()
+                    .artwork_path
+                    .is_some()
+            );
+            assert!(due(&paths, &game.id));
         }
         #[test]
         fn cached_catalog_and_image_update_metadata_without_network_and_reuse_artwork_row() {

@@ -21,11 +21,6 @@ flatpak install --user io.github.nmcmil.OpenLator.flatpak
 
 It runs on the GNOME 51 runtime from Flathub, which Flatpak installs if it is missing.
 
-Snes9x, Genesis Plus GX and PicoDrive are licensed for non-commercial use only, so they ship
-as a separate extension in the same release. Install
-`io.github.nmcmil.OpenLator.Cores.NonCommercial.flatpak` the same way to play Super Nintendo,
-Genesis / Mega Drive and 32X games.
-
 ## Build
 
 OpenLator is written in Rust and C on GTK 4, libadwaita and LumaUI. On Fedora,
@@ -42,9 +37,11 @@ The application binary is `target/release/openlator`. The GUI tests in
 `Scripts/test-native-*.sh` and `Scripts/test-rust-application.sh` run under
 Xvfb and a private D-Bus session (`xvfb-run`, `dbus-run-session`).
 
-Emulation cores are separate: OpenLator runs libretro cores and its own core
-adapters (`Native/Cores`). Each core keeps its own licence; see
-[CORE_LICENSES.json](CORE_LICENSES.json).
+Every emulator core is built in: the Flatpak bundles the libretro cores pinned
+in `Packaging/libretro-cores.json` and OpenLator's own core adapters
+(`Native/Cores`), so there is nothing extra to install. A few systems (3DO and
+32X) are left out only because their emulators' licences forbid redistribution.
+Each core keeps its own licence; see [CORE_LICENSES.json](CORE_LICENSES.json).
 
 ## Licence
 

@@ -1,18 +1,18 @@
 {
-  "note": "Bundled libretro cores: pinned upstream commits, built from source by Scripts/build-libretro-cores.sh. Cores with renderer=opengl draw through the bridge's offscreen OpenGL context. Entries with bundle=false stay pinned but are not built or shipped (obscure or BIOS-only systems).",
+  "note": "Bundled libretro cores: pinned upstream commits, built from source by Scripts/build-libretro-cores.sh. Cores with renderer=opengl draw through the bridge's offscreen OpenGL context. Entries with bundle=false stay pinned but are not built or shipped: their licences forbid redistribution (non-commercial terms). patches (Packaging/flatpak/patches) apply to the pinned source before the build. arches, when present, lists the only CPUs (uname -m) a core is built for; the app tells people a system is not available on their device yet from it. vendor lists a cmake core's FetchContent dependencies, pinned and placed in vendor/NAME so the build never fetches.",
   "cores": [
     {
-      "name": "snes9x",
-      "displayName": "Snes9x",
-      "repository": "libretro/snes9x",
-      "commit": "fae2fea08f74180759ef540ee94259213f503480",
-      "directory": "libretro",
+      "name": "bsnes",
+      "displayName": "bsnes",
+      "repository": "libretro/bsnes",
+      "commit": "63ee22f7af8f5d1ada295c2c98fd7bf261fa62a7",
+      "directory": ".",
       "makefile": "Makefile",
-      "library": "snes9x_libretro.so",
+      "library": "bsnes_libretro.so",
       "systems": [
         "openemu.system.snes"
       ],
-      "license": "Snes9x (non-commercial)",
+      "license": "GPL-3.0-only",
       "bundle": true
     },
     {
@@ -39,26 +39,41 @@
       "systemFilesReason": "Disk System games run on the Disk System BIOS (disksys.rom)."
     },
     {
-      "name": "genesis_plus_gx",
-      "displayName": "Genesis Plus GX",
-      "repository": "libretro/Genesis-Plus-GX",
-      "commit": "60bee4c724859710ce05672239e5b601ad01382e",
+      "name": "clownmdemu",
+      "displayName": "ClownMDEmu",
+      "repository": "Clownacy/clownmdemu-libretro",
+      "commit": "f8395036544d806ebc68fd110a5621c49991a91d",
       "directory": ".",
-      "makefile": "Makefile.libretro",
-      "library": "genesis_plus_gx_libretro.so",
+      "makefile": "Makefile",
+      "library": "clownmdemu_libretro.so",
       "systems": [
         "openemu.system.sg",
-        "openemu.system.sms",
-        "openemu.system.gg",
-        "openemu.system.sg1000",
         "openemu.system.scd"
       ],
-      "license": "Genesis Plus GX (non-commercial)",
+      "license": "AGPL-3.0-or-later",
       "bundle": true,
-      "systemFiles": {
-        "openemu.system.scd": "any"
-      },
-      "systemFilesReason": "Mega-CD games run on the BIOS for their region (bios_CD_U/E/J.bin)."
+      "excludeSubmodules": [
+        "common/frontend/libraries/SDL",
+        "common/frontend/libraries/freetype",
+        "common/frontend/libraries/imgui",
+        "common/frontend/libraries/tinyfiledialogs"
+      ]
+    },
+    {
+      "name": "gearsystem",
+      "displayName": "Gearsystem",
+      "repository": "drhelius/Gearsystem",
+      "commit": "966a20d3301d1414903858f512077341ec8fa411",
+      "directory": "platforms/libretro",
+      "makefile": "Makefile",
+      "library": "gearsystem_libretro.so",
+      "systems": [
+        "openemu.system.sms",
+        "openemu.system.gg",
+        "openemu.system.sg1000"
+      ],
+      "license": "GPL-3.0-or-later",
+      "bundle": true
     },
     {
       "name": "gambatte",
@@ -147,7 +162,11 @@
         "openemu.system.pcfx"
       ],
       "license": "GPL-2.0-or-later",
-      "bundle": false
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.pcfx": "all"
+      },
+      "systemFilesReason": "The PC-FX runs on its BIOS (pcfx.rom); there is no free replacement."
     },
     {
       "name": "handy",
@@ -217,7 +236,7 @@
         "openemu.system.5200"
       ],
       "license": "GPL-2.0",
-      "bundle": false
+      "bundle": true
     },
     {
       "name": "atari800",
@@ -231,7 +250,7 @@
         "openemu.system.atari8bit"
       ],
       "license": "GPL-2.0-or-later",
-      "bundle": false
+      "bundle": true
     },
     {
       "name": "virtualjaguar",
@@ -245,7 +264,7 @@
         "openemu.system.jaguar"
       ],
       "license": "GPL-3.0",
-      "bundle": false
+      "bundle": true
     },
     {
       "name": "freeintv",
@@ -259,7 +278,17 @@
         "openemu.system.intellivision"
       ],
       "license": "GPL-2.0-or-later",
-      "bundle": false
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.intellivision": "all"
+      },
+      "systemFileNames": {
+        "openemu.system.intellivision": [
+          "exec.bin",
+          "grom.bin"
+        ]
+      },
+      "systemFilesReason": "The Intellivision runs on its Executive and Graphics ROMs (exec.bin, grom.bin); FreeIntv does not use the ECS or Intellivoice files."
     },
     {
       "name": "o2em",
@@ -272,8 +301,12 @@
       "systems": [
         "openemu.system.odyssey2"
       ],
-      "license": "Clarified Artistic",
-      "bundle": false
+      "license": "Artistic-2.0",
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.odyssey2": "all"
+      },
+      "systemFilesReason": "The Odyssey² runs on its BIOS (o2rom.bin); there is no free replacement."
     },
     {
       "name": "gearcoleco",
@@ -287,7 +320,11 @@
         "openemu.system.colecovision"
       ],
       "license": "GPL-3.0",
-      "bundle": false
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.colecovision": "all"
+      },
+      "systemFilesReason": "The ColecoVision runs on its OS-7 BIOS (coleco.rom); there is no free replacement."
     },
     {
       "name": "vecx",
@@ -301,7 +338,14 @@
         "openemu.system.vectrex"
       ],
       "license": "GPL-3.0",
-      "bundle": false
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.vectrex": "all"
+      },
+      "systemFilesReason": "The Vectrex system ROM (vectrex.bin) is only licensed for non-commercial copies, so it is not built in: the patch reads it from the BIOS folder.",
+      "patches": [
+        "vecx-system-rom-from-system-directory.patch"
+      ]
     },
     {
       "name": "potator",
@@ -314,8 +358,8 @@
       "systems": [
         "openemu.system.sv"
       ],
-      "license": "Public domain (as declared)",
-      "bundle": false
+      "license": "Unlicense",
+      "bundle": true
     },
     {
       "name": "opera",
@@ -332,20 +376,6 @@
       "bundle": false
     },
     {
-      "name": "picodrive",
-      "displayName": "PicoDrive",
-      "repository": "libretro/picodrive",
-      "commit": "1890c2932234c9d30f4cd3851d02228baae8f09e",
-      "directory": ".",
-      "makefile": "Makefile.libretro",
-      "library": "picodrive_libretro.so",
-      "systems": [
-        "openemu.system.32x"
-      ],
-      "license": "PicoDrive (non-commercial)",
-      "bundle": true
-    },
-    {
       "name": "pcsx_rearmed",
       "displayName": "PCSX ReARMed",
       "repository": "libretro/pcsx_rearmed",
@@ -360,6 +390,24 @@
       "bundle": true
     },
     {
+      "name": "mednafen_saturn",
+      "displayName": "Beetle Saturn",
+      "repository": "libretro/beetle-saturn-libretro",
+      "commit": "7126d65b83b65b4316736434ecca2f5ff4f1a3dd",
+      "directory": ".",
+      "makefile": "Makefile",
+      "library": "mednafen_saturn_libretro.so",
+      "systems": [
+        "openemu.system.saturn"
+      ],
+      "license": "GPL-2.0-or-later",
+      "bundle": true,
+      "systemFiles": {
+        "openemu.system.saturn": "any"
+      },
+      "systemFilesReason": "The Saturn runs on its BIOS (sega_101.bin for Japanese games, mpr-17933.bin for the rest); there is no free replacement."
+    },
+    {
       "name": "mupen64plus_next",
       "displayName": "Mupen64Plus-Next",
       "repository": "libretro/mupen64plus-libretro-nx",
@@ -367,7 +415,6 @@
       "directory": ".",
       "makefile": "Makefile",
       "makeArgs": [
-        "WITH_DYNAREC=x86_64",
         "HAVE_PARALLEL_RDP=0",
         "HAVE_PARALLEL_RSP=0"
       ],
@@ -388,7 +435,8 @@
         "mupen64plus-OverscanLeft": "12",
         "mupen64plus-OverscanRight": "12"
       },
-      "optionsReason": "GLideN64 (OpenGL), HLE RSP and the dynarec: the fast desktop combination; ParaLLEl needs Vulkan. The overscan crop takes 7.5% off every edge (9 of 240 lines, 12 of 320 columns), as a CRT did: it hides the black border games draw in the VI overscan (Super Mario 64: 8 lines top and bottom, 3-4 columns each side) and keeps the 4:3 shape exactly."
+      "optionsReason": "GLideN64 (OpenGL), HLE RSP and the dynarec: the fast desktop combination; ParaLLEl needs Vulkan. The overscan crop takes 7.5% off every edge (9 of 240 lines, 12 of 320 columns), as a CRT did: it hides the black border games draw in the VI overscan (Super Mario 64: 8 lines top and bottom, 3-4 columns each side) and keeps the 4:3 shape exactly.",
+      "makeArgsReason": "The Makefile picks the dynarec for the build machine (x86_64 or aarch64)."
     },
     {
       "name": "flycast",
@@ -471,6 +519,82 @@
       },
       "optionsReason": "The bridge provides OpenGL only.",
       "systemFolder": "PPSSPP"
+    },
+    {
+      "name": "melondsds",
+      "displayName": "melonDS DS",
+      "repository": "JesseTG/melonds-ds",
+      "commit": "f394adbacb5722ee97c1b37c8064da9a25818310",
+      "build": "cmake",
+      "directory": ".",
+      "cmakeArgs": [
+        "-DENABLE_TESTING=OFF",
+        "-DTRACY_ENABLE=OFF"
+      ],
+      "vendor": [
+        {
+          "name": "melonDS",
+          "repository": "JesseTG/melonDS",
+          "commit": "16f127dbb587a73371827ce79689c5d237c4b59b"
+        },
+        {
+          "name": "libretro-common",
+          "repository": "libretro/libretro-common",
+          "commit": "fa8a1b572a444fcb552007019f8caf68281108aa"
+        },
+        {
+          "name": "embed-binaries",
+          "repository": "andoalon/embed-binaries",
+          "commit": "078b62beba97e8192c99bfb16d5e17220cfc7598"
+        },
+        {
+          "name": "glm",
+          "repository": "g-truc/glm",
+          "commit": "6f14f4792a0cde5d0cf2c910506724d61cb95834"
+        },
+        {
+          "name": "libslirp",
+          "repository": "JesseTG/libslirp-mirror",
+          "commit": "e61dbd459c8c06607b3a84694489427e8ec60f17"
+        },
+        {
+          "name": "pntr",
+          "repository": "robloach/pntr",
+          "commit": "a47fe167703b0ac3bfad00785b20b0dce6712509"
+        },
+        {
+          "name": "fmt",
+          "repository": "fmtlib/fmt",
+          "commit": "1be298e1bd68957e4cd352e1f676f00e07dcfb57"
+        },
+        {
+          "name": "yamc",
+          "repository": "yohhoy/yamc",
+          "commit": "4e015a7e8eb0d61c34e6928676c8c78881a72d73"
+        },
+        {
+          "name": "span-lite",
+          "repository": "martinmoene/span-lite",
+          "commit": "f63fe2974943b5f555b928b10d910e457fbb93d4"
+        },
+        {
+          "name": "date",
+          "repository": "HowardHinnant/date",
+          "commit": "179a6b921ccd6179b5b04dce812a89f71a51b4df"
+        },
+        {
+          "name": "zlib",
+          "repository": "madler/zlib",
+          "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498"
+        }
+      ],
+      "vendorReason": "CMake FetchContent dependencies at the commits the pinned release names, built offline from vendor/.",
+      "library": "melondsds_libretro.so",
+      "systems": [
+        "openemu.system.nds"
+      ],
+      "license": "GPL-3.0-or-later",
+      "bundle": true
     }
   ],
   "tools": [

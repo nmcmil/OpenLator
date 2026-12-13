@@ -173,7 +173,7 @@ void oe_touch_controls_set_model(OETouchControls *owner,const OETouchControl *it
         const char *icon=NULL;int column=-1,row=-1;
         if (g_ascii_strcasecmp(item->label,"Up")==0) {icon="arrow-up";column=1;row=0;}
         else if (g_ascii_strcasecmp(item->label,"Down")==0) {icon="arrow-down";column=1;row=2;}
-        else if (g_ascii_strcasecmp(item->label,"Left")==0) {icon="arrow-left";column=0;row=1;}
+        else if (g_ascii_strcasecmp(item->label,"Left")==0) {icon="openemu-arrow-left-symbolic";column=0;row=1;}
         else if (g_ascii_strcasecmp(item->label,"Right")==0) {icon="arrow-right";column=2;row=1;}
         gboolean face=face_label(item->label);
         if (column<0 && !face) {

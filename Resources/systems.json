@@ -370,7 +370,58 @@
       "maskImageName" : "controller_2600_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OE2600ButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OE2600ButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OE2600ButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OE2600ButtonRight"
+      },
+      {
+        "label" : "Fire",
+        "name" : "OE2600ButtonFire1"
+      },
+      {
+        "label" : "Select",
+        "name" : "OE2600ButtonSelect"
+      },
+      {
+        "label" : "Reset",
+        "name" : "OE2600ButtonReset"
+      },
+      {
+        "label" : "Left Difficulty A",
+        "name" : "OE2600ButtonLeftDiffA"
+      },
+      {
+        "label" : "Left Difficulty B",
+        "name" : "OE2600ButtonLeftDiffB"
+      },
+      {
+        "label" : "Right Difficulty A",
+        "name" : "OE2600ButtonRightDiffA"
+      },
+      {
+        "label" : "Right Difficulty B",
+        "name" : "OE2600ButtonRightDiffB"
+      },
+      {
+        "label" : "Color",
+        "name" : "OE2600ButtonTVTypeColor"
+      },
+      {
+        "label" : "Black and White",
+        "name" : "OE2600ButtonTVTypeBlackAndWhite"
+      }
     ],
     "iconName" : "atari2600_library",
     "id" : "openemu.system.2600",
@@ -478,7 +529,90 @@
       "maskImageName" : "controller_5200_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OE5200ButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OE5200ButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OE5200ButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OE5200ButtonRight"
+      },
+      {
+        "label" : "Fire 1",
+        "name" : "OE5200ButtonFire1"
+      },
+      {
+        "label" : "Fire 2",
+        "name" : "OE5200ButtonFire2"
+      },
+      {
+        "label" : "Start",
+        "name" : "OE5200ButtonStart"
+      },
+      {
+        "label" : "Pause",
+        "name" : "OE5200ButtonPause"
+      },
+      {
+        "label" : "Reset",
+        "name" : "OE5200ButtonReset"
+      },
+      {
+        "label" : "0",
+        "name" : "OE5200Button0"
+      },
+      {
+        "label" : "1",
+        "name" : "OE5200Button1"
+      },
+      {
+        "label" : "2",
+        "name" : "OE5200Button2"
+      },
+      {
+        "label" : "3",
+        "name" : "OE5200Button3"
+      },
+      {
+        "label" : "4",
+        "name" : "OE5200Button4"
+      },
+      {
+        "label" : "5",
+        "name" : "OE5200Button5"
+      },
+      {
+        "label" : "6",
+        "name" : "OE5200Button6"
+      },
+      {
+        "label" : "7",
+        "name" : "OE5200Button7"
+      },
+      {
+        "label" : "8",
+        "name" : "OE5200Button8"
+      },
+      {
+        "label" : "9",
+        "name" : "OE5200Button9"
+      },
+      {
+        "label" : "*",
+        "name" : "OE5200ButtonAsterisk"
+      },
+      {
+        "label" : "#",
+        "name" : "OE5200ButtonPound"
+      }
     ],
     "iconName" : "atari5200_library",
     "id" : "openemu.system.5200",
@@ -696,7 +830,90 @@
       "maskImageName" : "controller_jaguar_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEJaguarButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEJaguarButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEJaguarButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEJaguarButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OEJaguarButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEJaguarButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OEJaguarButtonC"
+      },
+      {
+        "label" : "Pause",
+        "name" : "OEJaguarButtonPause"
+      },
+      {
+        "label" : "Option",
+        "name" : "OEJaguarButtonOption"
+      },
+      {
+        "label" : "0",
+        "name" : "OEJaguarButton0"
+      },
+      {
+        "label" : "1",
+        "name" : "OEJaguarButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEJaguarButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEJaguarButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEJaguarButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEJaguarButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEJaguarButton6"
+      },
+      {
+        "label" : "7",
+        "name" : "OEJaguarButton7"
+      },
+      {
+        "label" : "8",
+        "name" : "OEJaguarButton8"
+      },
+      {
+        "label" : "9",
+        "name" : "OEJaguarButton9"
+      },
+      {
+        "label" : "*",
+        "name" : "OEJaguarButtonAsterisk"
+      },
+      {
+        "label" : "#",
+        "name" : "OEJaguarButtonPound"
+      }
     ],
     "iconName" : "jaguar_library",
     "id" : "openemu.system.jaguar",
@@ -878,7 +1095,78 @@
       "maskImageName" : "controller_colecovision_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEColecoVisionButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEColecoVisionButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEColecoVisionButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEColecoVisionButtonRight"
+      },
+      {
+        "label" : "Left Action",
+        "name" : "OEColecoVisionButtonLeftAction"
+      },
+      {
+        "label" : "Right Action",
+        "name" : "OEColecoVisionButtonRightAction"
+      },
+      {
+        "label" : "0",
+        "name" : "OEColecoVisionButton0"
+      },
+      {
+        "label" : "1",
+        "name" : "OEColecoVisionButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEColecoVisionButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEColecoVisionButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEColecoVisionButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEColecoVisionButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEColecoVisionButton6"
+      },
+      {
+        "label" : "7",
+        "name" : "OEColecoVisionButton7"
+      },
+      {
+        "label" : "8",
+        "name" : "OEColecoVisionButton8"
+      },
+      {
+        "label" : "9",
+        "name" : "OEColecoVisionButton9"
+      },
+      {
+        "label" : "*",
+        "name" : "OEColecoVisionButtonAsterisk"
+      },
+      {
+        "label" : "#",
+        "name" : "OEColecoVisionButtonPound"
+      }
     ],
     "iconName" : "colecovision_library",
     "id" : "openemu.system.colecovision",
@@ -1050,7 +1338,66 @@
       "maskImageName" : "controller_dc_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEDCButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEDCButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEDCButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEDCButtonRight"
+      },
+      {
+        "label" : "Stick Up",
+        "name" : "OEDCAnalogUp"
+      },
+      {
+        "label" : "Stick Down",
+        "name" : "OEDCAnalogDown"
+      },
+      {
+        "label" : "Stick Left",
+        "name" : "OEDCAnalogLeft"
+      },
+      {
+        "label" : "Stick Right",
+        "name" : "OEDCAnalogRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OEDCButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEDCButtonB"
+      },
+      {
+        "label" : "X",
+        "name" : "OEDCButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OEDCButtonY"
+      },
+      {
+        "label" : "L",
+        "name" : "OEDCAnalogL"
+      },
+      {
+        "label" : "R",
+        "name" : "OEDCAnalogR"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEDCButtonStart"
+      }
     ],
     "iconName" : "dc_library",
     "id" : "openemu.system.dc",
@@ -1386,7 +1733,34 @@
       "maskImageName" : "controller_gamegear_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEGGButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEGGButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEGGButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEGGButtonRight"
+      },
+      {
+        "label" : "Button 1",
+        "name" : "OEGGButtonA"
+      },
+      {
+        "label" : "Button 2",
+        "name" : "OEGGButtonB"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEGGButtonStart"
+      }
     ],
     "iconName" : "gamegear_library",
     "id" : "openemu.system.gg",
@@ -1592,7 +1966,82 @@
       "maskImageName" : "controller_intellivision_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEIntellivisionButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEIntellivisionButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEIntellivisionButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEIntellivisionButtonRight"
+      },
+      {
+        "label" : "Top Action",
+        "name" : "OEIntellivisionButtonTopAction"
+      },
+      {
+        "label" : "Bottom Left Action",
+        "name" : "OEIntellivisionButtonBottomLeftAction"
+      },
+      {
+        "label" : "Bottom Right Action",
+        "name" : "OEIntellivisionButtonBottomRightAction"
+      },
+      {
+        "label" : "0",
+        "name" : "OEIntellivisionButton0"
+      },
+      {
+        "label" : "1",
+        "name" : "OEIntellivisionButton1"
+      },
+      {
+        "label" : "2",
+        "name" : "OEIntellivisionButton2"
+      },
+      {
+        "label" : "3",
+        "name" : "OEIntellivisionButton3"
+      },
+      {
+        "label" : "4",
+        "name" : "OEIntellivisionButton4"
+      },
+      {
+        "label" : "5",
+        "name" : "OEIntellivisionButton5"
+      },
+      {
+        "label" : "6",
+        "name" : "OEIntellivisionButton6"
+      },
+      {
+        "label" : "7",
+        "name" : "OEIntellivisionButton7"
+      },
+      {
+        "label" : "8",
+        "name" : "OEIntellivisionButton8"
+      },
+      {
+        "label" : "9",
+        "name" : "OEIntellivisionButton9"
+      },
+      {
+        "label" : "Clear",
+        "name" : "OEIntellivisionButtonClear"
+      },
+      {
+        "label" : "Enter",
+        "name" : "OEIntellivisionButtonEnter"
+      }
     ],
     "iconName" : "intellivision_library",
     "id" : "openemu.system.intellivision",
@@ -1930,7 +2379,78 @@
       "maskImageName" : "controller_n64_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Stick Up",
+        "name" : "OEN64AnalogUp"
+      },
+      {
+        "label" : "Stick Down",
+        "name" : "OEN64AnalogDown"
+      },
+      {
+        "label" : "Stick Left",
+        "name" : "OEN64AnalogLeft"
+      },
+      {
+        "label" : "Stick Right",
+        "name" : "OEN64AnalogRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OEN64ButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEN64ButtonB"
+      },
+      {
+        "label" : "Z",
+        "name" : "OEN64ButtonZ"
+      },
+      {
+        "label" : "L",
+        "name" : "OEN64ButtonL"
+      },
+      {
+        "label" : "R",
+        "name" : "OEN64ButtonR"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEN64ButtonStart"
+      },
+      {
+        "label" : "D-Pad Up",
+        "name" : "OEN64ButtonDPadUp"
+      },
+      {
+        "label" : "D-Pad Down",
+        "name" : "OEN64ButtonDPadDown"
+      },
+      {
+        "label" : "D-Pad Left",
+        "name" : "OEN64ButtonDPadLeft"
+      },
+      {
+        "label" : "D-Pad Right",
+        "name" : "OEN64ButtonDPadRight"
+      },
+      {
+        "label" : "C Up",
+        "name" : "OEN64ButtonCUp"
+      },
+      {
+        "label" : "C Down",
+        "name" : "OEN64ButtonCDown"
+      },
+      {
+        "label" : "C Left",
+        "name" : "OEN64ButtonCLeft"
+      },
+      {
+        "label" : "C Right",
+        "name" : "OEN64ButtonCRight"
+      }
     ],
     "iconName" : "n64_library",
     "id" : "openemu.system.n64",
@@ -2525,7 +3045,34 @@
       "maskImageName" : "controller_sms_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OESMSButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESMSButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESMSButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESMSButtonRight"
+      },
+      {
+        "label" : "Button 1",
+        "name" : "OESMSButtonA"
+      },
+      {
+        "label" : "Button 2",
+        "name" : "OESMSButtonB"
+      },
+      {
+        "label" : "Pause",
+        "name" : "OESMSButtonStart"
+      }
     ],
     "iconName" : "sms_library",
     "id" : "openemu.system.sms",
@@ -2867,7 +3414,86 @@
       "maskImageName" : "controller_saturn_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OESaturnButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OESaturnButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OESaturnButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OESaturnButtonRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OESaturnButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OESaturnButtonB"
+      },
+      {
+        "label" : "C",
+        "name" : "OESaturnButtonC"
+      },
+      {
+        "label" : "X",
+        "name" : "OESaturnButtonX"
+      },
+      {
+        "label" : "Y",
+        "name" : "OESaturnButtonY"
+      },
+      {
+        "label" : "Z",
+        "name" : "OESaturnButtonZ"
+      },
+      {
+        "label" : "L",
+        "name" : "OESaturnButtonL"
+      },
+      {
+        "label" : "R",
+        "name" : "OESaturnButtonR"
+      },
+      {
+        "label" : "Start",
+        "name" : "OESaturnButtonStart"
+      },
+      {
+        "label" : "Analog",
+        "name" : "OESaturnButtonAnalogMode"
+      },
+      {
+        "label" : "Stick Up",
+        "name" : "OESaturnLeftAnalogUp"
+      },
+      {
+        "label" : "Stick Down",
+        "name" : "OESaturnLeftAnalogDown"
+      },
+      {
+        "label" : "Stick Left",
+        "name" : "OESaturnLeftAnalogLeft"
+      },
+      {
+        "label" : "Stick Right",
+        "name" : "OESaturnLeftAnalogRight"
+      },
+      {
+        "label" : "Analog L",
+        "name" : "OESaturnAnalogL"
+      },
+      {
+        "label" : "Analog R",
+        "name" : "OESaturnAnalogR"
+      }
     ],
     "iconName" : "saturn_library",
     "id" : "openemu.system.saturn",
@@ -3070,7 +3696,106 @@
       "maskImageName" : "controller_psx_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEPSXButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPSXButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPSXButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPSXButtonRight"
+      },
+      {
+        "label" : "Cross",
+        "name" : "OEPSXButtonCross"
+      },
+      {
+        "label" : "Circle",
+        "name" : "OEPSXButtonCircle"
+      },
+      {
+        "label" : "Square",
+        "name" : "OEPSXButtonSquare"
+      },
+      {
+        "label" : "Triangle",
+        "name" : "OEPSXButtonTriangle"
+      },
+      {
+        "label" : "L1",
+        "name" : "OEPSXButtonL1"
+      },
+      {
+        "label" : "R1",
+        "name" : "OEPSXButtonR1"
+      },
+      {
+        "label" : "L2",
+        "name" : "OEPSXButtonL2"
+      },
+      {
+        "label" : "R2",
+        "name" : "OEPSXButtonR2"
+      },
+      {
+        "label" : "L3",
+        "name" : "OEPSXButtonL3"
+      },
+      {
+        "label" : "R3",
+        "name" : "OEPSXButtonR3"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEPSXButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEPSXButtonSelect"
+      },
+      {
+        "label" : "Analog",
+        "name" : "OEPSXButtonAnalogMode"
+      },
+      {
+        "label" : "Left Stick Up",
+        "name" : "OEPSXLeftAnalogUp"
+      },
+      {
+        "label" : "Left Stick Down",
+        "name" : "OEPSXLeftAnalogDown"
+      },
+      {
+        "label" : "Left Stick Left",
+        "name" : "OEPSXLeftAnalogLeft"
+      },
+      {
+        "label" : "Left Stick Right",
+        "name" : "OEPSXLeftAnalogRight"
+      },
+      {
+        "label" : "Right Stick Up",
+        "name" : "OEPSXRightAnalogUp"
+      },
+      {
+        "label" : "Right Stick Down",
+        "name" : "OEPSXRightAnalogDown"
+      },
+      {
+        "label" : "Right Stick Left",
+        "name" : "OEPSXRightAnalogLeft"
+      },
+      {
+        "label" : "Right Stick Right",
+        "name" : "OEPSXRightAnalogRight"
+      }
     ],
     "iconName" : "psx_library",
     "id" : "openemu.system.psx",
@@ -3285,7 +4010,70 @@
       "maskImageName" : "controller_psp_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEPSPButtonUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEPSPButtonDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEPSPButtonLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEPSPButtonRight"
+      },
+      {
+        "label" : "Stick Up",
+        "name" : "OEPSPAnalogUp"
+      },
+      {
+        "label" : "Stick Down",
+        "name" : "OEPSPAnalogDown"
+      },
+      {
+        "label" : "Stick Left",
+        "name" : "OEPSPAnalogLeft"
+      },
+      {
+        "label" : "Stick Right",
+        "name" : "OEPSPAnalogRight"
+      },
+      {
+        "label" : "Cross",
+        "name" : "OEPSPButtonCross"
+      },
+      {
+        "label" : "Circle",
+        "name" : "OEPSPButtonCircle"
+      },
+      {
+        "label" : "Square",
+        "name" : "OEPSPButtonSquare"
+      },
+      {
+        "label" : "Triangle",
+        "name" : "OEPSPButtonTriangle"
+      },
+      {
+        "label" : "L",
+        "name" : "OEPSPButtonL1"
+      },
+      {
+        "label" : "R",
+        "name" : "OEPSPButtonR1"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEPSPButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEPSPButtonSelect"
+      }
     ],
     "iconName" : "psp_library",
     "id" : "openemu.system.psp",
@@ -3803,7 +4591,38 @@
       "maskImageName" : "controller_vectrex_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Stick Up",
+        "name" : "OEVectrexAnalogUp"
+      },
+      {
+        "label" : "Stick Down",
+        "name" : "OEVectrexAnalogDown"
+      },
+      {
+        "label" : "Stick Left",
+        "name" : "OEVectrexAnalogLeft"
+      },
+      {
+        "label" : "Stick Right",
+        "name" : "OEVectrexAnalogRight"
+      },
+      {
+        "label" : "Button 1",
+        "name" : "OEVectrexButton1"
+      },
+      {
+        "label" : "Button 2",
+        "name" : "OEVectrexButton2"
+      },
+      {
+        "label" : "Button 3",
+        "name" : "OEVectrexButton3"
+      },
+      {
+        "label" : "Button 4",
+        "name" : "OEVectrexButton4"
+      }
     ],
     "iconName" : "vectrex_library",
     "id" : "openemu.system.vectrex",
@@ -3884,7 +4703,62 @@
       "maskImageName" : "controller_vb_mask"
     },
     "controls" : [
-
+      {
+        "label" : "Up",
+        "name" : "OEVBButtonLeftUp"
+      },
+      {
+        "label" : "Down",
+        "name" : "OEVBButtonLeftDown"
+      },
+      {
+        "label" : "Left",
+        "name" : "OEVBButtonLeftLeft"
+      },
+      {
+        "label" : "Right",
+        "name" : "OEVBButtonLeftRight"
+      },
+      {
+        "label" : "A",
+        "name" : "OEVBButtonA"
+      },
+      {
+        "label" : "B",
+        "name" : "OEVBButtonB"
+      },
+      {
+        "label" : "L",
+        "name" : "OEVBButtonL"
+      },
+      {
+        "label" : "R",
+        "name" : "OEVBButtonR"
+      },
+      {
+        "label" : "Start",
+        "name" : "OEVBButtonStart"
+      },
+      {
+        "label" : "Select",
+        "name" : "OEVBButtonSelect"
+      },
+      {
+        "label" : "Right Pad Up",
+        "name" : "OEVBButtonRightUp"
+      },
+      {
+        "label" : "Right Pad Down",
+        "name" : "OEVBButtonRightDown"
+      },
+      {
+        "label" : "Right Pad Left",
+        "name" : "OEVBButtonRightLeft"
+      },
+      {
+        "label" : "Right Pad Right",
+        "name" : "OEVBButtonRightRight"
+      }
     ],
     "iconName" : "vb_library",
     "id" : "openemu.system.vb",

@@ -1,0 +1,358 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "gbasp",
+ "name": "Game Boy Advance SP",
+ "systems": [
+  "gba"
+ ],
+ "wordmark": "SP",
+ "print": "#c9d6f2",
+ "homeIndicator": "light",
+ "screen": {
+  "width": 240,
+  "height": 160,
+  "portraitScale": 1.3333333333333333,
+  "landscapeScale": 1.75,
+  "dual": false,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#2c4f9f",
+   "finish": "metal"
+  },
+  "lid": {
+   "color": "#3157a8",
+   "finish": "metal"
+  },
+  "hinge": {
+   "color": "#2b4b98",
+   "finish": "gloss"
+  },
+  "bezel": {
+   "color": "#1a1b20",
+   "finish": "bezel"
+  },
+  "btn": {
+   "color": "#383a42",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#474953",
+   "finish": "rubber"
+  },
+  "shoulder": {
+   "color": "#2b4d9c",
+   "finish": "satin"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 23,
+     "y": 72,
+     "w": 344,
+     "h": 245.33333333333331,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 12,
+      "y": 16
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "hinge",
+    "l",
+    "r",
+    "brand",
+    "menu",
+    "dpad",
+    "b",
+    "a",
+    "select",
+    "start",
+    "speaker"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": -20,
+     "y": -40,
+     "w": 430,
+     "h": 371.3333333333333,
+     "rad": 24,
+     "z": 1.2,
+     "edge": 2.2,
+     "mat": "lid"
+    },
+    "hinge": {
+     "type": "hinge",
+     "x": 64,
+     "y": 328.3333333333333,
+     "w": 262,
+     "h": 26,
+     "mat": "hinge",
+     "segs": [
+      0.5
+     ],
+     "top": 9.5
+    },
+    "l": {
+     "type": "key",
+     "x": 37,
+     "y": 341.3333333333333,
+     "w": 50,
+     "h": 26,
+     "rad": 3,
+     "slot": 1,
+     "cyl": 9.5,
+     "mat": "hinge",
+     "onkey": "L",
+     "keyInk": "#a9b8e6",
+     "onkeySm": 1
+    },
+    "r": {
+     "type": "key",
+     "x": 353,
+     "y": 341.3333333333333,
+     "w": 50,
+     "h": 26,
+     "rad": 3,
+     "slot": 1,
+     "cyl": 9.5,
+     "mat": "hinge",
+     "onkey": "R",
+     "keyInk": "#a9b8e6",
+     "onkeySm": 1
+    },
+    "brand": {
+     "type": "brand",
+     "x": 28,
+     "y": 378.3333333333333,
+     "align": "left",
+     "small": 1
+    },
+    "menu": {
+     "type": "key",
+     "x": 349,
+     "y": 378.3333333333333,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 86,
+     "y": 559,
+     "s": 116,
+     "mat": "btn",
+     "arrows": 0.5
+    },
+    "b": {
+     "type": "btn",
+     "x": 263,
+     "y": 579,
+     "s": 54,
+     "mat": "btn",
+     "dome": 3,
+     "letter": "B",
+     "letterAt": "below"
+    },
+    "a": {
+     "type": "btn",
+     "x": 335,
+     "y": 539,
+     "s": 54,
+     "mat": "btn",
+     "dome": 3,
+     "letter": "A",
+     "letterAt": "below"
+    },
+    "select": {
+     "type": "key",
+     "x": 58,
+     "y": 671,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "below"
+    },
+    "start": {
+     "type": "key",
+     "x": 114,
+     "y": 671,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "below"
+    },
+    "speaker": {
+     "type": "speaker",
+     "x": 325,
+     "y": 683,
+     "r": 0,
+     "n": 5
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 202,
+     "y": 46,
+     "w": 440,
+     "h": 300,
+     "r": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "lcd": {
+      "x": 10,
+      "y": 10
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "l",
+    "r",
+    "brand",
+    "menu",
+    "dpad",
+    "b",
+    "a",
+    "select",
+    "start",
+    "speaker"
+   ],
+   "parts": {
+    "l": {
+     "type": "key",
+     "x": 130.5,
+     "y": 30,
+     "w": 96,
+     "h": 22,
+     "rad": 10,
+     "mat": "shoulder",
+     "onkey": "L",
+     "keyInk": "#a9b8e6",
+     "ht": 1.6
+    },
+    "r": {
+     "type": "key",
+     "x": 713.5,
+     "y": 30,
+     "w": 96,
+     "h": 22,
+     "rad": 10,
+     "mat": "shoulder",
+     "onkey": "R",
+     "keyInk": "#a9b8e6",
+     "ht": 1.6
+    },
+    "brand": {
+     "type": "brand",
+     "x": 713.5,
+     "y": 66,
+     "align": "center",
+     "small": 1
+    },
+    "menu": {
+     "type": "key",
+     "x": 144.5,
+     "y": 66,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 130.5,
+     "y": 204,
+     "s": 104,
+     "mat": "btn",
+     "arrows": 0.5
+    },
+    "b": {
+     "type": "btn",
+     "x": 683.5,
+     "y": 221,
+     "s": 48,
+     "mat": "btn",
+     "dome": 3,
+     "letter": "B",
+     "letterAt": "below"
+    },
+    "a": {
+     "type": "btn",
+     "x": 743.5,
+     "y": 187,
+     "s": 48,
+     "mat": "btn",
+     "dome": 3,
+     "letter": "A",
+     "letterAt": "below"
+    },
+    "select": {
+     "type": "key",
+     "x": 112.5,
+     "y": 338,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "below"
+    },
+    "start": {
+     "type": "key",
+     "x": 148.5,
+     "y": 338,
+     "w": 14,
+     "h": 14,
+     "rad": 7,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "below"
+    },
+    "speaker": {
+     "type": "speaker",
+     "x": 741.5,
+     "y": 330,
+     "r": 0,
+     "n": 4
+    }
+   }
+  }
+ }
+}

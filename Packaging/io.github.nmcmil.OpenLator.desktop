@@ -8,3 +8,6 @@ Type=Application
 Categories=Game;Emulator;
 Keywords=emulator;games;rom;library;openemu;
 StartupNotify=true
+X-Luma-TV=true
+X-Luma-TV-Tile=io.github.nmcmil.OpenLator-tv
+X-Luma-TV-Presentation=tv

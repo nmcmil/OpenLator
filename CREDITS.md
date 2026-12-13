@@ -68,9 +68,31 @@ also kept as [docs/upstream-ILLUSTRATIONS.md](docs/upstream-ILLUSTRATIONS.md).
 
 ## Emulator cores
 
-Each bundled core keeps its own license, listed in
-[CORE_LICENSES.json](CORE_LICENSES.json) and shipped in each core bundle with
-its `LICENSE` and `SOURCE.txt`.
+OpenLator bundles these emulators, each built from its pinned source
+([Packaging/libretro-cores.json](Packaging/libretro-cores.json)):
+
+- [Beetle NeoPop](https://github.com/libretro/beetle-ngp-libretro): GPL-2.0-or-later
+- [Beetle PCE Fast](https://github.com/libretro/beetle-pce-fast-libretro): GPL-2.0-or-later
+- [Beetle VB](https://github.com/libretro/beetle-vb-libretro): GPL-2.0-or-later
+- [Beetle WonderSwan](https://github.com/libretro/beetle-wswan-libretro): GPL-2.0-or-later
+- [bsnes](https://github.com/libretro/bsnes): GPL-3.0-only
+- [ClownMDEmu](https://github.com/Clownacy/clownmdemu-libretro): AGPL-3.0-or-later
+- [Flycast](https://github.com/flyinghead/flycast): GPL-2.0-or-later
+- [Gambatte](https://github.com/libretro/gambatte-libretro): GPL-2.0-only
+- [Gearsystem](https://github.com/drhelius/Gearsystem): GPL-3.0-or-later
+- [Handy](https://github.com/libretro/libretro-handy): Zlib
+- [mGBA](https://github.com/mgba-emu/mgba): MPL-2.0
+- [Mupen64Plus-Next](https://github.com/libretro/mupen64plus-libretro-nx): GPL-2.0-or-later
+- [Nestopia UE](https://github.com/libretro/nestopia): GPL-2.0-or-later
+- [PCSX ReARMed](https://github.com/libretro/pcsx_rearmed): GPL-2.0-or-later
+- [PokeMini](https://github.com/libretro/PokeMini): GPL-3.0-or-later
+- [PPSSPP](https://github.com/hrydgard/ppsspp): GPL-2.0-or-later
+- [ProSystem](https://github.com/libretro/prosystem-libretro): GPL-2.0
+- [Stella 2014](https://github.com/libretro/stella2014-libretro): GPL-2.0
+
+Each core bundle ships its `LICENSE` files and `SOURCE.txt`.
+[CORE_LICENSES.json](CORE_LICENSES.json) records the licences of the cores
+OpenEmu used and what replaces the ones that are not free software.
 
 ## Icons
 

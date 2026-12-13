@@ -1,0 +1,435 @@
+{
+ "format": "openlator-skin",
+ "version": 1,
+ "id": "nes",
+ "name": "NES",
+ "systems": [
+  "nes",
+  "famicom"
+ ],
+ "wordmark": "8·BIT",
+ "print": "#c8202e",
+ "homeIndicator": "dark",
+ "screen": {
+  "width": 256,
+  "height": 240,
+  "portraitScale": 1.25,
+  "landscapeScale": 1.25,
+  "dual": false,
+  "lcdDots": false
+ },
+ "materials": {
+  "shell": {
+   "color": "#c9c8c5",
+   "finish": "matte"
+  },
+  "face": {
+   "color": "#1c1c1e",
+   "finish": "print"
+  },
+  "band": {
+   "color": "#a09f9f",
+   "finish": "print"
+  },
+  "stripe": {
+   "color": "#5f5e60",
+   "finish": "print"
+  },
+  "square": {
+   "color": "#c3c2c0",
+   "finish": "print"
+  },
+  "bezel": {
+   "color": "#2b2b2e",
+   "finish": "bezel"
+  },
+  "dpad": {
+   "color": "#1b1b1d",
+   "finish": "satin"
+  },
+  "red": {
+   "color": "#c8202e",
+   "finish": "satin"
+  },
+  "rubber": {
+   "color": "#262628",
+   "finish": "rubber"
+  }
+ },
+ "layouts": {
+  "portrait": {
+   "frame": [
+    390,
+    844
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 25,
+     "y": 62,
+     "w": 340,
+     "h": 320,
+     "r": [
+      8,
+      8,
+      8,
+      8
+     ],
+     "lcd": {
+      "x": 10,
+      "y": 10
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "panel-2",
+    "brand",
+    "menu",
+    "dpad",
+    "panel-3",
+    "panel-4",
+    "b",
+    "a",
+    "select",
+    "start"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 16,
+     "y": 404,
+     "w": 358,
+     "h": 372,
+     "rad": 6,
+     "z": -0.6,
+     "edge": 1.4,
+     "mat": "face"
+    },
+    "panel-2": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 32,
+     "y": 672,
+     "w": 326,
+     "h": 84,
+     "rad": 7,
+     "z": -0.6,
+     "edge": 0.8,
+     "mat": "band",
+     "stripes": {
+      "y": 681,
+      "n": 4,
+      "hh": 3,
+      "gap": 4,
+      "mat": "stripe",
+      "depth": 0.25
+     }
+    },
+    "brand": {
+     "type": "brand",
+     "x": 356,
+     "y": 434,
+     "align": "right",
+     "small": 1,
+     "ink": "#c8202e"
+    },
+    "menu": {
+     "type": "key",
+     "x": 44,
+     "y": 434,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "right",
+     "ink": "#6e6e73"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 98,
+     "y": 544,
+     "s": 116,
+     "mat": "dpad",
+     "arrows": 0.55
+    },
+    "panel-3": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 218,
+     "y": 515,
+     "w": 58,
+     "h": 58,
+     "rad": 8,
+     "z": -0.6,
+     "edge": 0.6,
+     "mat": "square"
+    },
+    "panel-4": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 292,
+     "y": 515,
+     "w": 58,
+     "h": 58,
+     "rad": 8,
+     "z": -0.6,
+     "edge": 0.6,
+     "mat": "square"
+    },
+    "b": {
+     "type": "btn",
+     "x": 247,
+     "y": 544,
+     "s": 44,
+     "mat": "red",
+     "dome": -1.6,
+     "letter": "B",
+     "letterAt": "sqright",
+     "sq": 58,
+     "ink": "#c8202e"
+    },
+    "a": {
+     "type": "btn",
+     "x": 321,
+     "y": 544,
+     "s": 44,
+     "mat": "red",
+     "dome": -1.6,
+     "letter": "A",
+     "letterAt": "sqright",
+     "sq": 58,
+     "ink": "#c8202e"
+    },
+    "select": {
+     "type": "key",
+     "x": 157,
+     "y": 734,
+     "w": 38,
+     "h": 11,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "above",
+     "ink": "#c8202e"
+    },
+    "start": {
+     "type": "key",
+     "x": 233,
+     "y": 734,
+     "w": 38,
+     "h": 11,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "above",
+     "ink": "#c8202e"
+    }
+   }
+  },
+  "landscape": {
+   "frame": [
+    844,
+    390
+   ],
+   "screens": [
+    {
+     "id": "screen-0",
+     "x": 252,
+     "y": 32,
+     "w": 340,
+     "h": 320,
+     "r": [
+      8,
+      8,
+      8,
+      8
+     ],
+     "lcd": {
+      "x": 10,
+      "y": 10
+     },
+     "screen": 0
+    }
+   ],
+   "order": [
+    "panel-1",
+    "panel-2",
+    "panel-3",
+    "panel-4",
+    "brand",
+    "menu",
+    "dpad",
+    "panel-5",
+    "panel-6",
+    "b",
+    "a",
+    "select",
+    "start"
+   ],
+   "parts": {
+    "panel-1": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 70,
+     "y": 34,
+     "w": 171,
+     "h": 322,
+     "rad": 6,
+     "z": -0.6,
+     "edge": 1.4,
+     "mat": "face"
+    },
+    "panel-2": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 603,
+     "y": 34,
+     "w": 171,
+     "h": 322,
+     "rad": 6,
+     "z": -0.6,
+     "edge": 1.4,
+     "mat": "face"
+    },
+    "panel-3": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 82,
+     "y": 248,
+     "w": 147,
+     "h": 92,
+     "rad": 7,
+     "z": -0.6,
+     "edge": 0.8,
+     "mat": "band",
+     "stripes": {
+      "y": 257,
+      "n": 4,
+      "hh": 3,
+      "gap": 4,
+      "mat": "stripe",
+      "depth": 0.25
+     }
+    },
+    "panel-4": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 615,
+     "y": 248,
+     "w": 147,
+     "h": 92,
+     "rad": 7,
+     "z": -0.6,
+     "edge": 0.8,
+     "mat": "band",
+     "stripes": {
+      "y": 257,
+      "n": 4,
+      "hh": 3,
+      "gap": 4,
+      "mat": "stripe",
+      "depth": 0.25
+     }
+    },
+    "brand": {
+     "type": "brand",
+     "x": 688.5,
+     "y": 62,
+     "align": "center",
+     "small": 1,
+     "ink": "#c8202e"
+    },
+    "menu": {
+     "type": "key",
+     "x": 169.5,
+     "y": 62,
+     "w": 26,
+     "h": 11,
+     "mat": "rubber",
+     "label": "MENU",
+     "labelAt": "left",
+     "ink": "#8a8a8e"
+    },
+    "dpad": {
+     "type": "dpad",
+     "x": 155.5,
+     "y": 152,
+     "s": 108,
+     "mat": "dpad",
+     "arrows": 0.55
+    },
+    "panel-5": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 630.5,
+     "y": 126,
+     "w": 52,
+     "h": 52,
+     "rad": 8,
+     "z": -0.6,
+     "edge": 0.6,
+     "mat": "square"
+    },
+    "panel-6": {
+     "type": "panel",
+     "shape": "rect",
+     "x": 694.5,
+     "y": 126,
+     "w": 52,
+     "h": 52,
+     "rad": 8,
+     "z": -0.6,
+     "edge": 0.6,
+     "mat": "square"
+    },
+    "b": {
+     "type": "btn",
+     "x": 656.5,
+     "y": 152,
+     "s": 40,
+     "mat": "red",
+     "dome": -1.6,
+     "letter": "B",
+     "letterAt": "sqright",
+     "sq": 52,
+     "ink": "#c8202e"
+    },
+    "a": {
+     "type": "btn",
+     "x": 720.5,
+     "y": 152,
+     "s": 40,
+     "mat": "red",
+     "dome": -1.6,
+     "letter": "A",
+     "letterAt": "sqright",
+     "sq": 52,
+     "ink": "#c8202e"
+    },
+    "select": {
+     "type": "key",
+     "x": 155.5,
+     "y": 318,
+     "w": 38,
+     "h": 11,
+     "mat": "rubber",
+     "label": "SELECT",
+     "labelAt": "above",
+     "ink": "#c8202e"
+    },
+    "start": {
+     "type": "key",
+     "x": 688.5,
+     "y": 318,
+     "w": 38,
+     "h": 11,
+     "mat": "rubber",
+     "label": "START",
+     "labelAt": "above",
+     "ink": "#c8202e"
+    }
+   }
+  }
+ }
+}

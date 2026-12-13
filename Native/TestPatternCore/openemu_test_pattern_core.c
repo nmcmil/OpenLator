@@ -157,6 +157,16 @@ static void render_frame(OECoreHandle *core) {
             }
         }
     }
+    /* The held buttons, readable from the frame: an 18-cell strip, white where set. */
+    if (core->buttons != 0) {
+        for (int bit = 0; bit < 18; bit++) {
+            const uint8_t value = (core->buttons >> bit) & 1u ? 255 : 0;
+            for (int y = 0; y < 4; y++) for (int x = bit * 4; x < bit * 4 + 4; x++) {
+                size_t offset = (size_t)(y * TEST_WIDTH + x) * 4;
+                core->pixels[offset + 0] = value; core->pixels[offset + 1] = value; core->pixels[offset + 2] = value;
+            }
+        }
+    }
 }
 
 static void render_audio(OECoreHandle *core) {
@@ -249,12 +259,16 @@ static OECoreResult test_set_input(OECoreHandle *core, uint32_t player, const ch
         return OE_CORE_ERROR_INVALID_ARGUMENT;
     }
     uint32_t bit = 0;
-    if (strcmp(logical_control, "TestButtonA") == 0) bit = 1u;
-    else if (strcmp(logical_control, "TestButtonB") == 0) bit = 2u;
-    else if (strcmp(logical_control, "TestUp") == 0) bit = 4u;
-    else if (strcmp(logical_control, "TestDown") == 0) bit = 8u;
+    /* The synthetic fixture also answers to NES names, so touch skins can be driven
+     * end to end; left and right are player one only (bits 16 and 17). */
+    if (strcmp(logical_control, "TestButtonA") == 0 || strcmp(logical_control, "OENESButtonA") == 0) bit = 1u;
+    else if (strcmp(logical_control, "TestButtonB") == 0 || strcmp(logical_control, "OENESButtonB") == 0) bit = 2u;
+    else if (strcmp(logical_control, "TestUp") == 0 || strcmp(logical_control, "OENESButtonUp") == 0) bit = 4u;
+    else if (strcmp(logical_control, "TestDown") == 0 || strcmp(logical_control, "OENESButtonDown") == 0) bit = 8u;
+    else if (player == 0 && strcmp(logical_control, "OENESButtonLeft") == 0) bit = 1u << 16;
+    else if (player == 0 && strcmp(logical_control, "OENESButtonRight") == 0) bit = 1u << 17;
     else return OE_CORE_OK;
-    bit <<= (player * 4);
+    if (bit < (1u << 16)) bit <<= (player * 4);
     const uint32_t before = core->buttons;
     if (value > 0.5f) core->buttons |= bit;
     else core->buttons &= ~bit;

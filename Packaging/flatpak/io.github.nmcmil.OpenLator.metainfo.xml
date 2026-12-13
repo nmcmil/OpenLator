@@ -4,9 +4,8 @@
   <id>io.github.nmcmil.OpenLator</id>
   <metadata_license>CC0-1.0</metadata_license>
   <!-- The app, LumaUI, Figtree, Lucide, the controller database, the vendored
-       crates and the cores this package carries. The non-commercial cores are
-       a separate extension with their own license. -->
-  <project_license>BSD-3-Clause AND Apache-2.0 AND MIT AND ISC AND Zlib AND Unicode-3.0 AND OFL-1.1 AND MPL-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-3.0-only</project_license>
+       crates and the bundled cores. -->
+  <project_license>BSD-3-Clause AND Apache-2.0 AND MIT AND ISC AND Zlib AND Unicode-3.0 AND OFL-1.1 AND MPL-2.0 AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND GPL-3.0-or-later AND AGPL-3.0-or-later AND LGPL-3.0-only AND Artistic-2.0 AND Unlicense AND FSFAP AND BSL-1.0</project_license>
   <name>OpenLator</name>
   <summary>Organize and play your game library</summary>
   <developer id="io.github.nmcmil">
@@ -25,16 +24,17 @@
       <li>Built-in cores for Nintendo, Sega, Sony, NEC, Atari, SNK, Bandai and other consoles</li>
     </ul>
     <p>
+      Every emulator core is built in, so there is nothing extra to install. A
+      few systems are left out only because their emulators' licences forbid
+      redistribution.
+    </p>
+    <p>
       OpenLator is a fork and spiritual successor of OpenEmu. All original
       work from the OpenEmu project, including code, illustrations, designs
       and artwork, belongs to its original developers, artists and designers.
       OpenLator is not affiliated with or endorsed by the OpenEmu project.
     </p>
-    <p>
-      No games, BIOS files or other copyrighted content are included. Snes9x,
-      Genesis Plus GX and PicoDrive, whose licenses do not allow commercial use,
-      come as a separate add-on that installs with the app.
-    </p>
+    <p>No games, BIOS files or other copyrighted content are included.</p>
   </description>
   <launchable type="desktop-id">io.github.nmcmil.OpenLator.desktop</launchable>
   <icon type="stock">io.github.nmcmil.OpenLator</icon>
@@ -73,6 +73,7 @@
     <control>pointing</control>
     <control>gamepad</control>
     <control>touch</control>
+    <control>tv-remote</control>
   </supports>
   <branding>
     <color type="primary" scheme_preference="light">#d9e4f5</color>
@@ -80,6 +81,41 @@
   </branding>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.0" date="2026-11-28">
+      <description>
+        <ul>
+          <li>Feature: TV mode for the remote and controllers</li>
+          <li>Feature: Shaders for the game picture on a TV</li>
+          <li>Improvement: Shoulder buttons step through consoles on a TV</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.3.1" date="2026-11-26">
+      <description>
+        <ul>
+          <li>Feature: 11 more systems, including Saturn, DS and Jaguar</li>
+          <li>Feature: Nintendo 64 on ARM devices</li>
+          <li>Improvement: Keyboard controls for every system</li>
+          <li>Improvement: Says when a system isn&apos;t available on your device</li>
+          <li>Fix: Library scrolling and cover size on phones</li>
+          <li>Fix: Save prompts no longer sit under the status bar</li>
+          <li>Fix: The game keeps keyboard focus</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-11-24">
+      <description>
+        <ul>
+          <li>Feature: Phone layout with console-style touch controls</li>
+          <li>Feature: Continue or start over a saved game</li>
+          <li>Improvement: Every bundled emulator is now free software</li>
+          <li>Improvement: Cover art falls back to a mirror</li>
+          <li>Fix: Touch input lag on phones</li>
+          <li>Fix: Closing from the app switcher saves and quits</li>
+        </ul>
+        <p>32X games are no longer supported.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-23">
       <description>
         <p>First public release.</p>

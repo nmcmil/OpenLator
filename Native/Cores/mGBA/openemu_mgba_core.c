@@ -24,7 +24,11 @@
  */
 /* SPDX-License-Identifier: BSD-2-Clause */
 
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
 #include "openemu_mgba_core.h"
+#include "openlator_core_log.h"
 
 /* Installed mGBA builds use this generated header to publish build flags. */
 #if defined(__has_include)
@@ -35,6 +39,7 @@
 
 #include <mgba/core/blip_buf.h>
 #include <mgba/core/core.h>
+#include <mgba/core/log.h>
 #include <mgba/core/serialize.h>
 #include <mgba/gba/core.h>
 #include <mgba/internal/gba/input.h>
@@ -209,6 +214,33 @@ static void destroy_handle(OECoreHandle *core) {
     free(core);
 }
 
+/* mGBA logs every category at debug level by default (DMA and BIOS traces at
+ * thousands of lines a minute). Only warnings and errors pass unless
+ * OPENLATOR_CORE_LOG=debug, rate-limited and never blocking (openlator_core_log.h). */
+static OECoreLogState mgba_log_state = OE_CORE_LOG_STATE_INIT;
+static void mgba_log(struct mLogger *logger, int category, enum mLogLevel level, const char *format, va_list arguments) {
+    (void)logger;
+    /* GAME_ERROR is the game doing something odd ("Invalid DMA source address",
+     * "Invalid video register"), often dozens at once: debug detail, not a warning. */
+    const int severity = (level & (mLOG_FATAL | mLOG_ERROR)) ? OE_CORE_LOG_ERROR
+                       : (level & mLOG_WARN) ? OE_CORE_LOG_WARN
+                       : (level & mLOG_INFO) ? OE_CORE_LOG_INFO : OE_CORE_LOG_DEBUG;
+    if (!oe_core_log_wanted(&mgba_log_state, severity)) return;
+    if (severity == OE_CORE_LOG_WARN && !oe_core_log_verbose(&mgba_log_state)) {
+        /* Warnings: at most a few a minute from each category (the core thread logs). */
+        static unsigned in_window[64];
+        static time_t window;
+        const time_t now = time(NULL);
+        if (now - window >= 60) {memset(in_window, 0, sizeof(in_window)); window = now;}
+        if (in_window[(unsigned)category % 64]++ >= 3) return;
+    }
+    char tag[64];
+    const char *name = mLogCategoryName(category);
+    snprintf(tag, sizeof(tag), "mGBA %s", name != NULL ? name : "core");
+    oe_core_log_vemit(&mgba_log_state, tag, severity, format, arguments);
+}
+static struct mLogger mgba_logger = {.log = mgba_log, .filter = NULL};
+
 static OECoreResult mgba_create(
     const OECoreHostCallbacks *callbacks,
     OECoreHandle **out_core,
@@ -235,6 +267,7 @@ static OECoreResult mgba_create(
     memcpy(&core->callbacks, callbacks, callbacks->struct_size < sizeof(core->callbacks) ? callbacks->struct_size : sizeof(core->callbacks));
     core->rate = 1.0;
 
+    mLogSetDefaultLogger(&mgba_logger);
     core->engine = GBACoreCreate();
     if (core->engine == NULL) {
         set_error(error, error_size, "mGBA could not create a GBA engine");

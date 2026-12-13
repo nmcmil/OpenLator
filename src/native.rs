@@ -32,6 +32,31 @@ pub enum Event {
         control: String,
         pressed: bool,
     },
+    /// A touch on a skin screen that takes input (0..1 within that screen).
+    SkinPointer {
+        generation: u64,
+        screen: u32,
+        x: f64,
+        y: f64,
+        pressed: bool,
+    },
+    /// A proportional stick's position in its gate (-1..1, right and down positive).
+    SkinStick {
+        generation: u64,
+        part: String,
+        x: f64,
+        y: f64,
+        active: bool,
+    },
+    /// A skin menu or editor command (OE_LINUX_UI_SKIN_*).
+    SkinCommand {
+        command: u32,
+        target: Option<String>,
+        key: Option<String>,
+        text: Option<String>,
+        x: f64,
+        y: f64,
+    },
     Library {
         kind: i32,
         id: Option<String>,
@@ -103,6 +128,33 @@ pub enum Event {
         modifiers: u32,
         pressed: bool,
     },
+}
+
+/// One editor row (see OELinuxUISkinField).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct EditorField {
+    pub kind: u32,
+    pub group: String,
+    pub key: String,
+    pub label: String,
+    pub value: f64,
+    pub minimum: f64,
+    pub maximum: f64,
+    pub step: f64,
+    pub text: String,
+    pub choices: String,
+}
+pub struct EditorView<'a> {
+    pub open: bool,
+    pub landscape: bool,
+    pub skin_name: String,
+    pub selected: Option<String>,
+    pub fields: Vec<EditorField>,
+    /// (vertical, position in design points)
+    pub guides: Vec<(bool, f64)>,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub skin: Option<&'a crate::native_skin::SkinHandle>,
 }
 
 /// GTK calls these on its owning thread. Implementations should queue expensive
@@ -242,6 +294,9 @@ impl Ui {
             load_more_saves: Some(load_more_saves),
             load_more_screenshots: Some(load_more_screenshots),
             control_player_requested: Some(controller_player),
+            skin_pointer: Some(skin_pointer),
+            skin_command: Some(skin_command),
+            skin_stick: Some(skin_stick),
         };
         // SAFETY: C copies the table; the boxed context is stable through teardown.
         unsafe { raw::oe_linux_ui_set_callbacks(pointer.as_ptr(), &callbacks) };
@@ -324,6 +379,150 @@ impl Ui {
             )
         };
         Ok(())
+    }
+    /// The running game's skin (C copies it and owns the renderer box from here).
+    pub fn set_skin(&self, skin: Option<&crate::native_skin::SkinHandle>, generation: u64) {
+        let mut storage = crate::native_skin::Storage::default();
+        let raw_skin = skin.map(|skin| crate::native_skin::to_raw(skin, &mut storage));
+        // SAFETY: GTK-owner call; every pointer lives in storage for the call and C deep-copies.
+        unsafe {
+            raw::oe_linux_ui_set_skin(
+                self.pointer.as_ptr(),
+                raw_skin
+                    .as_ref()
+                    .map_or(std::ptr::null(), |s| s as *const _),
+                generation,
+            )
+        };
+    }
+    pub fn set_skin_editor(&self, editor: &EditorView<'_>) {
+        let mut storage = crate::native_skin::Storage::default();
+        let skin = editor
+            .skin
+            .map(|skin| crate::native_skin::to_raw(skin, &mut storage));
+        let fields: Vec<raw::OELinuxUISkinField> = editor
+            .fields
+            .iter()
+            .map(|f| raw::OELinuxUISkinField {
+                kind: f.kind,
+                group: storage.text(&f.group),
+                key: storage.text(&f.key),
+                label: storage.text(&f.label),
+                value: f.value,
+                minimum: f.minimum,
+                maximum: f.maximum,
+                step: f.step,
+                text: storage.text(&f.text),
+                choices: storage.text(&f.choices),
+            })
+            .collect();
+        let guides: Vec<f64> = editor.guides.iter().map(|g| g.1).collect();
+        let vertical: Vec<i32> = editor.guides.iter().map(|g| i32::from(g.0)).collect();
+        let raw_editor = raw::OELinuxUISkinEditor {
+            open: i32::from(editor.open),
+            landscape: i32::from(editor.landscape),
+            skin_name: storage.text(&editor.skin_name),
+            selected: editor
+                .selected
+                .as_deref()
+                .map_or(std::ptr::null(), |s| storage.text(s)),
+            fields: fields.as_ptr(),
+            field_count: fields.len(),
+            guides: guides.as_ptr(),
+            guide_vertical: vertical.as_ptr(),
+            guide_count: guides.len(),
+            can_undo: i32::from(editor.can_undo),
+            can_redo: i32::from(editor.can_redo),
+            skin: skin.as_ref().map_or(std::ptr::null(), |s| s as *const _),
+        };
+        // SAFETY: GTK-owner call; all pointers outlive it and C copies what it keeps.
+        unsafe { raw::oe_linux_ui_set_skin_editor(self.pointer.as_ptr(), &raw_editor) };
+    }
+    pub fn copy_text(&self, text: &str) -> Result<()> {
+        let text = CString::new(text)?;
+        // SAFETY: GTK-owner call; C copies the text to the clipboard.
+        unsafe { raw::oe_linux_ui_copy_text(self.pointer.as_ptr(), text.as_ptr()) };
+        Ok(())
+    }
+    /// Diagnostics for the phone-skin tests (see oe_linux_ui_skin_state).
+    pub fn skin_state(&self) -> Option<raw::OELinuxUISkinState> {
+        let mut state = raw::OELinuxUISkinState::default();
+        // SAFETY: GTK-owner query writing into a local struct.
+        (unsafe { raw::oe_linux_ui_skin_state(self.pointer.as_ptr(), &mut state) } != 0)
+            .then_some(state)
+    }
+    pub fn skin_touch(&self, finger: u32, x: f64, y: f64, phase: i32) -> bool {
+        // SAFETY: GTK-owner call with plain values.
+        unsafe { raw::oe_linux_ui_skin_touch(self.pointer.as_ptr(), finger, x, y, phase) != 0 }
+    }
+    pub fn skin_save_png(&self, path: &std::path::Path) -> Result<bool> {
+        let path = CString::new(path.to_string_lossy().into_owned())?;
+        // SAFETY: GTK-owner call; the path outlives it.
+        Ok(unsafe { raw::oe_linux_ui_skin_save_png(self.pointer.as_ptr(), path.as_ptr()) } != 0)
+    }
+    /// Diagnostics: the showing action bar against the Luma phone rules.
+    pub fn phone_bar(&self) -> Option<raw::OELinuxUIPhoneBar> {
+        let mut bar = raw::OELinuxUIPhoneBar::default();
+        // SAFETY: GTK-owner query writing into a local.
+        (unsafe { raw::oe_linux_ui_phone_bar(self.pointer.as_ptr(), &mut bar) } != 0).then_some(bar)
+    }
+    /// Diagnostics: the centre of the on-screen control with this tooltip or words.
+    pub fn widget_point(&self, text: &str) -> Option<(f64, f64)> {
+        let text = std::ffi::CString::new(text).ok()?;
+        let (mut x, mut y) = (0.0, 0.0);
+        // SAFETY: GTK-owner query; the string outlives the call.
+        (unsafe {
+            raw::oe_linux_ui_widget_point(self.pointer.as_ptr(), text.as_ptr(), &mut x, &mut y)
+        } != 0)
+            .then_some((x, y))
+    }
+    /// Diagnostics: the first game's cover centre in window coordinates.
+    pub fn first_game_point(&self) -> Option<(f64, f64)> {
+        let (mut x, mut y) = (0.0, 0.0);
+        // SAFETY: GTK-owner query writing into locals.
+        (unsafe { raw::oe_linux_ui_first_game_point(self.pointer.as_ptr(), &mut x, &mut y) } != 0)
+            .then_some((x, y))
+    }
+    /// Answers an open save sheet: 0 dismiss, 1 the primary, 2 Start Over.
+    pub fn answer_sheet_for_test(&self, answer: i32) -> bool {
+        // SAFETY: GTK-owner call with a plain value.
+        unsafe { raw::oe_linux_ui_answer_sheet_for_test(self.pointer.as_ptr(), answer) != 0 }
+    }
+    pub fn close_for_test(&self) -> bool {
+        // SAFETY: GTK-owner call.
+        unsafe { raw::oe_linux_ui_close_for_test(self.pointer.as_ptr()) != 0 }
+    }
+    pub fn resize_for_test(&self, width: i32, height: i32) -> bool {
+        // SAFETY: GTK-owner call with plain values.
+        unsafe { raw::oe_linux_ui_resize_for_test(self.pointer.as_ptr(), width, height) != 0 }
+    }
+    /// Diagnostics: the library's minimum width and the window content's size.
+    pub fn library_layout(&self) -> Option<(i32, i32, i32)> {
+        let (mut minimum, mut width, mut height) = (0, 0, 0);
+        // SAFETY: GTK-owner query writing into locals.
+        let ok = unsafe {
+            raw::oe_linux_ui_library_layout(
+                self.pointer.as_ptr(),
+                &mut minimum,
+                &mut width,
+                &mut height,
+            )
+        };
+        (ok != 0).then_some((minimum, width, height))
+    }
+    pub fn save_window_png(&self, path: &std::path::Path) -> Result<bool> {
+        let path = CString::new(path.to_string_lossy().into_owned())?;
+        // SAFETY: GTK-owner call; the path outlives it.
+        Ok(unsafe { raw::oe_linux_ui_save_window_png(self.pointer.as_ptr(), path.as_ptr()) } != 0)
+    }
+    pub fn skin_editor_drag(&self, part: &str, x: f64, y: f64) -> Result<bool> {
+        let part = CString::new(part)?;
+        // SAFETY: GTK-owner call; the id outlives it.
+        Ok(
+            unsafe {
+                raw::oe_linux_ui_skin_editor_drag(self.pointer.as_ptr(), part.as_ptr(), x, y)
+            } != 0,
+        )
     }
     pub fn controller_route(&self) -> i32 {
         // SAFETY: immutable focus query on this GTK-confined facade owner.
@@ -479,6 +678,77 @@ unsafe extern "C" fn touch_input(
                 generation,
                 control: text(control),
                 pressed: pressed != 0,
+            })
+        })
+    };
+}
+unsafe extern "C" fn skin_pointer(
+    context: *mut c_void,
+    generation: u64,
+    screen: u32,
+    x: f64,
+    y: f64,
+    pressed: i32,
+) {
+    // SAFETY: callback table and context are owned together by Ui.
+    unsafe {
+        invoke(context, |delegate| {
+            delegate.event(Event::SkinPointer {
+                generation,
+                screen,
+                x,
+                y,
+                pressed: pressed != 0,
+            })
+        })
+    };
+}
+unsafe extern "C" fn skin_stick(
+    context: *mut c_void,
+    generation: u64,
+    part: *const c_char,
+    x: f64,
+    y: f64,
+    active: i32,
+) {
+    // SAFETY: the borrowed part id is copied before the event is queued.
+    unsafe {
+        let part = text(part);
+        invoke(context, |delegate| {
+            delegate.event(Event::SkinStick {
+                generation,
+                part,
+                x,
+                y,
+                active: active != 0,
+            })
+        })
+    };
+}
+unsafe extern "C" fn skin_command(
+    context: *mut c_void,
+    command: u32,
+    target: *const c_char,
+    key: *const c_char,
+    text_value: *const c_char,
+    x: f64,
+    y: f64,
+) {
+    // SAFETY: borrowed callback strings are copied before the event is queued.
+    unsafe {
+        let (target, key, text_value) = (
+            optional_text(target),
+            optional_text(key),
+            optional_text(text_value),
+        );
+        invoke(context, |delegate| {
+            delegate.event(Event::SkinCommand {
+                command,
+                target,
+                key,
+                text: text_value,
+                x,
+                y,
             })
         })
     };

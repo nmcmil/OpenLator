@@ -8,11 +8,11 @@ use crate::{
     invalid,
 };
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     thread::{self, JoinHandle},
@@ -24,6 +24,108 @@ const COMMAND_LIMIT: usize = 16;
 /// that saves is written within this long; one that does not costs one copy.
 const HARDWARE_FLUSH: Duration = Duration::from_secs(2);
 const CONTROL_LIMIT: usize = 1024;
+
+/// Input latency, from the moment a press reached the application (the touch
+/// callback, see [`Control::input_since`]) to the core's `set_input`, in
+/// microseconds. Process-wide: the diagnostics read it.
+static INPUT_COUNT: AtomicU64 = AtomicU64::new(0);
+static INPUT_TOTAL_US: AtomicU64 = AtomicU64::new(0);
+static INPUT_MAX_US: AtomicU64 = AtomicU64::new(0);
+/// (inputs measured, mean µs, max µs) since the last reset.
+pub fn input_latency() -> (u64, u64, u64) {
+    let count = INPUT_COUNT.load(Ordering::Relaxed);
+    let total = INPUT_TOTAL_US.load(Ordering::Relaxed);
+    (
+        count,
+        total.checked_div(count).unwrap_or(0),
+        INPUT_MAX_US.load(Ordering::Relaxed),
+    )
+}
+pub fn reset_input_latency() {
+    INPUT_COUNT.store(0, Ordering::Relaxed);
+    INPUT_TOTAL_US.store(0, Ordering::Relaxed);
+    INPUT_MAX_US.store(0, Ordering::Relaxed);
+}
+/// Every value handed to a core's `set_input`, with when (tests and
+/// OPENLATOR_DEBUG_TOUCH read it). Off unless [`log_inputs`] turned it on.
+static INPUT_LOG_ON: AtomicBool = AtomicBool::new(false);
+static INPUT_LOG: Mutex<Vec<(String, f32, Instant)>> = Mutex::new(Vec::new());
+pub fn log_inputs(on: bool) {
+    INPUT_LOG_ON.store(on, Ordering::Relaxed);
+    INPUT_LOG.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+pub fn input_log() -> Vec<(String, f32, Instant)> {
+    INPUT_LOG.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+fn debug_inputs() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("OPENLATOR_DEBUG_TOUCH").is_ok_and(|v| !v.is_empty() && v != "0")
+    })
+}
+/// Writes a diagnostic line to stderr only if that cannot block (stderr is
+/// often the journal's socket; a throttled journal must never stall a core).
+fn write_now(line: &str) {
+    #[repr(C)]
+    struct PollFd {
+        fd: i32,
+        events: i16,
+        revents: i16,
+    }
+    unsafe extern "C" {
+        fn poll(fds: *mut PollFd, count: std::ffi::c_ulong, timeout: i32) -> i32;
+        fn send(fd: i32, buf: *const u8, len: usize, flags: i32) -> isize;
+        fn write(fd: i32, buf: *const std::ffi::c_void, len: usize) -> isize;
+    }
+    const POLLOUT: i16 = 4;
+    const MSG_DONTWAIT: i32 = 0x40;
+    const MSG_NOSIGNAL: i32 = 0x4000;
+    const ENOTSOCK: i32 = 88;
+    let mut ready = PollFd {
+        fd: 2,
+        events: POLLOUT,
+        revents: 0,
+    };
+    // SAFETY: one valid pollfd; the buffers outlive the calls; fd 2 is only written.
+    unsafe {
+        if poll(&mut ready, 1, 0) != 1 || ready.revents & POLLOUT == 0 {
+            return;
+        }
+        if send(2, line.as_ptr(), line.len(), MSG_DONTWAIT | MSG_NOSIGNAL) < 0
+            && std::io::Error::last_os_error().raw_os_error() == Some(ENOTSOCK)
+        {
+            let _ = write(2, line.as_ptr().cast(), line.len());
+        }
+    }
+}
+fn set_input(
+    core: &mut Instance,
+    player: u32,
+    control: &str,
+    value: f32,
+    since: Option<Instant>,
+) -> Result<()> {
+    core.set_input(player, control, value)?;
+    if INPUT_LOG_ON.load(Ordering::Relaxed) {
+        let mut log = INPUT_LOG.lock().unwrap_or_else(|e| e.into_inner());
+        if log.len() < 65536 {
+            log.push((control.to_owned(), value, Instant::now()));
+        }
+    }
+    if debug_inputs() {
+        let waited = since.map_or(0.0, |s| s.elapsed().as_secs_f64() * 1000.0);
+        write_now(&format!(
+            "openlator input: player={player} {control}={value:.2} after {waited:.1}ms\n"
+        ));
+    }
+    Ok(())
+}
+fn record_input_latency(since: Instant) {
+    let us = u64::try_from(since.elapsed().as_micros()).unwrap_or(u64::MAX);
+    INPUT_COUNT.fetch_add(1, Ordering::Relaxed);
+    INPUT_TOTAL_US.fetch_add(us, Ordering::Relaxed);
+    INPUT_MAX_US.fetch_max(us, Ordering::Relaxed);
+}
 
 pub enum Source {
     Diagnostic,
@@ -54,6 +156,11 @@ enum Command {
 struct Inbox {
     commands: VecDeque<Command>,
     inputs: BTreeMap<(u32, String), f32>,
+    /// Presses a later release overwrote before the core saw them (a tap shorter
+    /// than the worker's turn): each still reaches the core, for one frame.
+    taps: BTreeMap<(u32, String), f32>,
+    /// When the oldest pending input arrived (for the latency figures).
+    since: Option<Instant>,
     stop: bool,
 }
 struct Shared {
@@ -211,6 +318,16 @@ impl Control {
         Ok(())
     }
     pub fn input(&self, player: u32, control: &str, value: f32) -> Result<()> {
+        self.input_since(player, control, value, Instant::now())
+    }
+    /// An input that reached the application at `since` (latency is measured from there).
+    pub fn input_since(
+        &self,
+        player: u32,
+        control: &str,
+        value: f32,
+        since: Instant,
+    ) -> Result<()> {
         if player >= 32 || control.is_empty() || control.len() > 128 || !value.is_finite() {
             return Err(invalid("Invalid controller input."));
         }
@@ -222,7 +339,13 @@ impl Control {
         if !inbox.inputs.contains_key(&key) && inbox.inputs.len() >= CONTROL_LIMIT {
             return Err(invalid("Too many pending controller inputs."));
         }
-        inbox.inputs.insert(key, value.clamp(-1.0, 1.0));
+        let value = value.clamp(-1.0, 1.0);
+        if let Some(pending) = inbox.inputs.insert(key.clone(), value) {
+            if pending != 0.0 && value == 0.0 {
+                inbox.taps.insert(key, pending);
+            }
+        }
+        inbox.since = Some(inbox.since.map_or(since, |old| old.min(since)));
         self.shared.ready.notify_one();
         Ok(())
     }
@@ -262,6 +385,8 @@ impl Session {
             inbox: Mutex::new(Inbox {
                 commands: VecDeque::with_capacity(COMMAND_LIMIT),
                 inputs: BTreeMap::new(),
+                taps: BTreeMap::new(),
+                since: None,
                 stop: false,
             }),
             ready: Condvar::new(),
@@ -291,6 +416,7 @@ impl Session {
                 inbox.stop = true;
                 inbox.commands.clear();
                 inbox.inputs.clear();
+                inbox.taps.clear();
                 drop(inbox);
                 set_phase(&owned, phase);
             })?;
@@ -433,6 +559,10 @@ fn play(shared: &Shared, core: &mut Instance, battery: &mut Option<Battery>) -> 
     let mut paused = false;
     let mut deadline = Instant::now();
     let mut commands = VecDeque::with_capacity(COMMAND_LIMIT);
+    // A press is held for at least one frame: a release that arrives before the
+    // frame that would see the press waits for it (no tap is ever lost).
+    let mut fresh = BTreeSet::new();
+    let mut deferred = BTreeMap::new();
     loop {
         let mut inbox = shared.inbox.lock().unwrap();
         while !inbox.stop
@@ -452,13 +582,36 @@ fn play(shared: &Shared, core: &mut Instance, battery: &mut Option<Battery>) -> 
         }
         std::mem::swap(&mut commands, &mut inbox.commands);
         let inputs = std::mem::take(&mut inbox.inputs);
+        let taps = std::mem::take(&mut inbox.taps);
+        let since = inbox.since.take();
         drop(inbox);
-        for ((player, control), value) in inputs {
-            core.set_input(player, &control, value)?;
+        for ((player, control), value) in taps {
+            set_input(core, player, &control, value, since)?;
+            if !paused {
+                fresh.insert((player, control));
+            }
+        }
+        for (key, value) in inputs {
+            if value == 0.0 && fresh.contains(&key) {
+                deferred.insert(key, value);
+                continue;
+            }
+            set_input(core, key.0, &key.1, value, since)?;
+            deferred.remove(&key);
+            if value != 0.0 && !paused {
+                fresh.insert(key);
+            }
+        }
+        if let Some(since) = since {
+            record_input_latency(since);
         }
         while let Some(command) = commands.pop_front() {
             match command {
                 Command::Pause(value) => {
+                    fresh.clear();
+                    for ((player, control), released) in std::mem::take(&mut deferred) {
+                        set_input(core, player, &control, released, None)?;
+                    }
                     core.pause(value)?;
                     paused = value;
                     deadline = Instant::now();
@@ -487,6 +640,10 @@ fn play(shared: &Shared, core: &mut Instance, battery: &mut Option<Battery>) -> 
         }
         if !paused && Instant::now() >= deadline {
             core.execute_frame()?;
+            fresh.clear();
+            for ((player, control), value) in std::mem::take(&mut deferred) {
+                set_input(core, player, &control, value, None)?;
+            }
             // No catch-up burst after a stall: bounded latency and CPU work.
             let next = deadline + interval;
             let now = Instant::now();
@@ -685,6 +842,8 @@ mod tests {
             inbox: Mutex::new(Inbox {
                 commands: VecDeque::new(),
                 inputs: BTreeMap::new(),
+                taps: BTreeMap::new(),
+                since: None,
                 stop: false,
             }),
             ready: Condvar::new(),
@@ -707,5 +866,7 @@ mod tests {
         let inbox = control.shared.inbox.lock().unwrap();
         assert_eq!(inbox.inputs.len(), 1);
         assert_eq!(inbox.inputs[&(0, "A".into())], 0.0);
+        // The overwritten press is kept: the core still sees the tap.
+        assert_eq!(inbox.taps[&(0, "A".into())], 1.0);
     }
 }

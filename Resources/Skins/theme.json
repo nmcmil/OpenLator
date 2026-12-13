@@ -1,0 +1,293 @@
+{
+ "format": "openlator-skin-theme",
+ "version": 1,
+ "finishes": {
+  "matte": {
+   "ks": 0.1,
+   "sh": 40,
+   "kb": 0.012,
+   "kbx": 14,
+   "kf": 0.1
+  },
+  "metal": {
+   "ks": 0.3,
+   "sh": 28,
+   "kb": 0.06,
+   "kbx": 14,
+   "kf": 0.1,
+   "sp": 1
+  },
+  "satin": {
+   "ks": 0.3,
+   "sh": 70,
+   "kb": 0.05,
+   "kbx": 34,
+   "kf": 0.16
+  },
+  "gloss": {
+   "ks": 0.45,
+   "sh": 95,
+   "kb": 0.07,
+   "kbx": 42,
+   "kf": 0.2
+  },
+  "piano": {
+   "ks": 0.55,
+   "sh": 140,
+   "kb": 0.1,
+   "kbx": 60,
+   "kf": 0.26
+  },
+  "rubber": {
+   "ks": 0.05,
+   "sh": 12,
+   "kb": 0.02,
+   "kbx": 8,
+   "kf": 0.05
+  },
+  "bezel": {
+   "ks": 0.12,
+   "sh": 55,
+   "kb": 0.04,
+   "kbx": 20,
+   "kf": 0.1
+  },
+  "print": {
+   "ks": 0.07,
+   "sh": 30,
+   "kb": 0.012,
+   "kbx": 10,
+   "kf": 0.05
+  }
+ },
+ "light": {
+  "key": [
+   -0.42,
+   -0.78,
+   1
+  ],
+  "shadowCaster": [
+   -0.42,
+   -0.78,
+   0.62
+  ],
+  "softbox": [
+   0,
+   -0.55,
+   1.85
+  ],
+  "keyStrength": 0.78,
+  "ambient": {
+   "base": 0.34,
+   "sky": 0.2,
+   "front": 0.06
+  },
+  "ao": {
+   "radiusPt": 5,
+   "passes": 2,
+   "strength": 0.42,
+   "floor": 0.18
+  },
+  "shadow": {
+   "stepPt": 0.5,
+   "steps": 24,
+   "hardness": 1.6,
+   "near": 0.15,
+   "ramp": 0.09
+  },
+  "sparkle": {
+   "base": 0.55,
+   "range": 1.1
+  },
+  "metalTint": 0.55,
+  "fresnel": {
+   "power": 2.2,
+   "base": 0.55,
+   "sky": 0.45
+  },
+  "bodyFalloff": 0.07,
+  "cavity": 0.24,
+  "cavityFloor": 0.05,
+  "grainPt": 0.03,
+  "normalBlurPx": 1,
+  "marginPt": 16,
+  "renderScale": 2
+ },
+ "profiles": {
+  "button": {
+   "socketGap": 2.4,
+   "socketDepth": 4,
+   "socketLip": 1,
+   "shoulderBevel": 2.6,
+   "shoulderBevelRatio": 0.12,
+   "rest": 2.8,
+   "pressed": 0.7,
+   "dishBevel": 2.2,
+   "dishPower": 0.8
+  },
+  "dpad": {
+   "armRatio": 0.34,
+   "cornerRadius": 5,
+   "socketGap": 2.4,
+   "socketDepth": 4,
+   "socketLip": 1,
+   "shoulderBevel": 2.6,
+   "rest": 2.8,
+   "pressed": 2.1,
+   "centerDimple": 0.85,
+   "dimpleWidth": 0.27,
+   "crown": 0.45,
+   "tilt": 0.03,
+   "arrowSize": 0.62,
+   "arrowScale": 0.24,
+   "splitRadius": 0.6
+  },
+  "disc": {
+   "socketGap": 2.4,
+   "socketDepth": 4,
+   "socketLip": 1,
+   "bevel": 3.2,
+   "rest": 2.6,
+   "pressed": 2,
+   "dish": 1.5,
+   "crossWidth": 0.44,
+   "crossLength": 0.8,
+   "crossEdge": 0.7,
+   "crossRidge": 0.9,
+   "arrowOffset": 0.58,
+   "arrowSize": 0.2,
+   "arrowDepth": 0.45,
+   "centerDimple": 0.5,
+   "dimpleWidth": 0.3,
+   "tilt": 0.028
+  },
+  "key": {
+   "slot": 2.8,
+   "slotDepth": 2.4,
+   "slotLip": 1.2,
+   "rest": 1.5,
+   "pressed": 0.1,
+   "bevelRatio": 0.95,
+   "cylinderPress": 1.6,
+   "cylinderBevel": 1.2
+  },
+  "hinge": {
+   "base": 1,
+   "top": 2,
+   "cornerRadius": 1.5,
+   "endBevel": 1.2,
+   "seamWidth": 0.9,
+   "seamDepth": 1.4,
+   "micRadius": 1.4,
+   "micDepth": 2.2,
+   "micEdgeOut": 0.5,
+   "micEdgeIn": -0.4
+  },
+  "bezel": {
+   "raise": 1.2,
+   "bevel": 2.6,
+   "windowInset": 1.5,
+   "windowRadius": 1.5,
+   "windowDepth": 1,
+   "windowEdgeOut": 1.2,
+   "windowEdgeIn": -0.4
+  },
+  "speaker": {
+   "pitch": 8.2,
+   "holeRadius": 2.4,
+   "depth": 3,
+   "edge": 0.9,
+   "count": 6
+  },
+  "panel": {
+   "stripeInset": 6,
+   "stripeEdge": 0.45
+  },
+  "stick": {
+   "gateDepth": 3.4,
+   "gateEdge": 2.2,
+   "gateDish": 1.4,
+   "travel": 0.32,
+   "capBase": 1.2,
+   "capRise": 4.4,
+   "capBevel": 3.2,
+   "convex": 1,
+   "concave": 1.5,
+   "ringWidth": 0.7,
+   "ringDepth": 0.4,
+   "shaft": 0.55,
+   "shaftHeight": -0.5
+  },
+  "glyph": {
+   "edgeIn": -0.35,
+   "edgeOut": 0.45,
+   "reach": 0.6,
+   "inside": -0.2,
+   "albedo": 0.42,
+   "ks": 0.08,
+   "sh": 40,
+   "kb": 0.01,
+   "kbx": 20,
+   "kf": 0.04
+  }
+ },
+ "touch": {
+  "stickPad": 30,
+  "dpadPad": 26,
+  "buttonPad": 18,
+  "keyPadX": 24,
+  "keyPadY": 28,
+  "keyMin": 40,
+  "keyRadius": 16,
+  "deadZone": 0.22,
+  "diagonal": 2.2
+ },
+ "print": {
+  "font": "Figtree",
+  "brand": {
+   "size": 13,
+   "weight": 900,
+   "italic": true,
+   "tracking": 0.05,
+   "model": {
+    "size": 9,
+    "weight": 800,
+    "tracking": 0.22,
+    "gap": 7,
+    "rise": 2,
+    "alpha": 0.75
+   }
+  },
+  "label": {
+   "size": 9.5,
+   "weight": 800,
+   "tracking": 0.14,
+   "offset": 8,
+   "above": 18,
+   "below": 13
+  },
+  "letter": {
+   "size": 15,
+   "weight": 900,
+   "italic": true
+  },
+  "onkey": {
+   "size": 14,
+   "smallSize": 12,
+   "weight": 900,
+   "ink": "#6a6873"
+  },
+  "glyph": {
+   "size": 19,
+   "weight": 700
+  },
+  "led": {
+   "label": "POWER",
+   "size": 6.5,
+   "weight": 800,
+   "tracking": 0.12,
+   "ink": "#9a9ca4",
+   "diameter": 7
+  }
+ }
+}

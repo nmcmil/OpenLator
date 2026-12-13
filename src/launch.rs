@@ -26,7 +26,7 @@ pub enum Problem {
     /// An archive that holds no game, several, or another system's game.
     Archive(ArchiveProblem),
     /// No installed core plays this system.
-    NoCore,
+    NoCore(Unavailable),
     /// The file is not a game image for this system (damaged, still packed, other kind).
     NotAGame { reason: String },
     /// System files (BIOS) the core needs are missing or wrong.
@@ -34,6 +34,17 @@ pub enum Problem {
         files: Vec<(BiosRequirement, BiosStatus)>,
         any: bool,
     },
+}
+
+/// Why no installed core plays a system.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unavailable {
+    /// Its emulators' licences forbid redistribution (3DO, 32X).
+    Licence,
+    /// No core OpenLator ships plays it on this CPU (or on any yet).
+    ThisDevice,
+    /// A core is built for this CPU, but this copy of OpenLator lacks it.
+    Missing,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -198,6 +209,44 @@ pub fn archive_problem(
         0 => Some(ArchiveProblem::Empty),
         1 => None,
         n => Some(ArchiveProblem::Several(n)),
+    }
+}
+
+/// Systems left out only because every emulator for them forbids redistribution
+/// (Opera and FreeDO for 3DO, PicoDrive for 32X: noncommercial terms).
+pub fn licence_blocked(system_id: &str) -> bool {
+    matches!(system_id, "openemu.system.3do" | "openemu.system.32x")
+}
+
+/// Why no installed core plays `system_id` on this CPU, from the core catalog.
+pub fn unavailable(system_id: &str) -> Unavailable {
+    let catalog = serde_json::from_str(include_str!("../Packaging/libretro-cores.json"))
+        .unwrap_or(serde_json::Value::Null);
+    unavailable_in(&catalog, system_id, std::env::consts::ARCH)
+}
+
+/// A catalog core ships on `arch` when it is bundled and its `arches` (absent: all) name it.
+fn unavailable_in(catalog: &serde_json::Value, system_id: &str, arch: &str) -> Unavailable {
+    if licence_blocked(system_id) {
+        return Unavailable::Licence;
+    }
+    let ships = catalog["cores"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|core| {
+            core["bundle"].as_bool().unwrap_or(true)
+                && core["systems"]
+                    .as_array()
+                    .is_some_and(|s| s.iter().any(|x| x.as_str() == Some(system_id)))
+                && core["arches"]
+                    .as_array()
+                    .is_none_or(|a| a.iter().any(|x| x.as_str() == Some(arch)))
+        });
+    if ships {
+        Unavailable::Missing
+    } else {
+        Unavailable::ThisDevice
     }
 }
 
@@ -369,10 +418,24 @@ pub fn prompt(
                 ),
             )
         }
-        Problem::NoCore => ok(
-            format!("No {system} emulator installed"),
+        Problem::NoCore(Unavailable::Licence) => ok(
+            format!("No {system} emulator"),
             format!(
-                "OpenLator doesn't include an emulator for {system} games yet, so {} can't start.",
+                "The {system} emulators' licences forbid redistribution, so OpenLator can't include one and {} can't start.",
+                subject.title
+            ),
+        ),
+        Problem::NoCore(Unavailable::ThisDevice) => ok(
+            format!("{system} isn't available on this device yet"),
+            format!(
+                "OpenLator doesn't have a {system} emulator for this device yet, so {} can't start.",
+                subject.title
+            ),
+        ),
+        Problem::NoCore(Unavailable::Missing) => ok(
+            format!("{system} emulator missing"),
+            format!(
+                "This copy of OpenLator is missing its built-in {system} emulator, so {} can't start.",
                 subject.title
             ),
         ),
@@ -629,8 +692,11 @@ mod tests {
         assert!(several.message.contains("holds 3 games"));
         let empty = prompt(&Problem::Archive(ArchiveProblem::Empty), &subject(), name);
         assert_eq!(empty.title, "No game in this archive");
-        let core = prompt(&Problem::NoCore, &subject(), name);
-        assert_eq!(core.title, "No Famicom Disk System emulator installed");
+        let core = prompt(&Problem::NoCore(Unavailable::ThisDevice), &subject(), name);
+        assert_eq!(
+            core.title,
+            "Famicom Disk System isn't available on this device yet"
+        );
         let dump = prompt(
             &Problem::NotAGame {
                 reason: "it is not a Disk System disk image".into(),
@@ -838,5 +904,99 @@ mod tests {
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].0.file_name, "BIOS_CD_U.bin");
         assert_eq!(files[0].1, BiosStatus::Invalid("0000".into()));
+    }
+
+    #[test]
+    fn a_missing_core_says_why_from_the_catalog() {
+        let n64 = "openemu.system.n64";
+        let x86_only = serde_json::json!({"cores": [
+            {"name": "mupen64plus_next", "systems": [n64], "arches": ["x86_64"]},
+            {"name": "opera", "systems": ["openemu.system.3do"], "bundle": false},
+        ]});
+        assert_eq!(
+            unavailable_in(&x86_only, n64, "aarch64"),
+            Unavailable::ThisDevice
+        );
+        assert_eq!(
+            unavailable_in(&x86_only, n64, "x86_64"),
+            Unavailable::Missing
+        );
+        assert_eq!(
+            unavailable_in(&x86_only, "openemu.system.3do", "x86_64"),
+            Unavailable::Licence
+        );
+        assert_eq!(
+            unavailable_in(&x86_only, "openemu.system.unknown", "x86_64"),
+            Unavailable::ThisDevice
+        );
+        let catalog =
+            serde_json::from_str(include_str!("../Packaging/libretro-cores.json")).unwrap();
+        for arch in ["x86_64", "aarch64"] {
+            assert_eq!(unavailable_in(&catalog, n64, arch), Unavailable::Missing);
+        }
+        let n64_subject = Subject {
+            system_name: "Nintendo 64",
+            ..subject()
+        };
+        let name = |id: &str| id.to_string();
+        for why in [
+            Unavailable::Licence,
+            Unavailable::ThisDevice,
+            Unavailable::Missing,
+        ] {
+            let p = prompt(&Problem::NoCore(why), &n64_subject, name);
+            let text = format!("{} {}", p.title, p.message).to_lowercase();
+            assert!(!text.contains("install"), "{p:?}");
+        }
+        let device = prompt(
+            &Problem::NoCore(Unavailable::ThisDevice),
+            &n64_subject,
+            name,
+        );
+        assert_eq!(
+            device.title,
+            "Nintendo 64 isn't available on this device yet"
+        );
+    }
+
+    #[test]
+    fn bios_only_cores_ask_for_exactly_the_files_they_read() {
+        let bios = BiosRequirement::bundled().unwrap();
+        let catalog: serde_json::Value =
+            serde_json::from_str(include_str!("../Packaging/libretro-cores.json")).unwrap();
+        let mut checked = 0;
+        for core in catalog["cores"].as_array().unwrap() {
+            let Some(rules) = core["systemFiles"].as_object() else {
+                continue;
+            };
+            for (system, rule) in rules {
+                let rule: SystemFileRule = serde_json::from_value(rule.clone()).unwrap();
+                let names = core["systemFileNames"][system].as_array();
+                let used: Vec<BiosRequirement> = bios
+                    .iter()
+                    .filter(|r| {
+                        names.is_none_or(|n| {
+                            n.iter().any(|x| x.as_str() == Some(r.file_name.as_str()))
+                        })
+                    })
+                    .cloned()
+                    .collect();
+                let Some(Problem::SystemFiles { files, .. }) = system_file_problem(
+                    &used,
+                    system,
+                    rule,
+                    "Game (USA).bin",
+                    |_| BiosStatus::Missing,
+                    |_| false,
+                ) else {
+                    panic!("{} on {system} starts without its BIOS", core["name"]);
+                };
+                if let Some(names) = names {
+                    assert_eq!(files.len(), names.len(), "{system}");
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked >= 7);
     }
 }

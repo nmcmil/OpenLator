@@ -12,6 +12,9 @@ pub enum Command {
     Activate = 4,
     Back = 5,
     Menu = 6,
+    /// A shoulder: the previous or next console in a TV library.
+    Previous = 7,
+    Next = 8,
 }
 struct Held {
     device: String,

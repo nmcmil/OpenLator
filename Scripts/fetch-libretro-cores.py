@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Fetch every pinned core in Packaging/libretro-cores.json (with its git submodules) as
 a source tarball into the core cache, recording SHA-256s in the cache's lock file.
-Submodules are followed recursively; a core's "excludeSubmodules" names top-level ones
-its libretro build does not use.
+Submodules are followed recursively; a core's "excludeSubmodules" names ones (at any depth,
+relative to the core's top folder) its libretro build does not use.
 Network and the GitHub CLI are needed; run on the host, not in the offline builder.
 
     python3 Scripts/fetch-libretro-cores.py CACHE_DIR
@@ -40,11 +40,21 @@ def add_repository(bundle, repository, commit, prefix, excluded, depth=0):
     parser.read_string(gitmodules)
     for section in parser.sections():
         path, url = parser[section]["path"], parser[section]["url"]
-        if depth == 0 and path in excluded:
+        # Excluded paths are relative to the core's top folder, at any depth.
+        relative = "/".join(prefix.split("/")[1:] + [path])
+        if relative in excluded:
             continue
         if "github.com" not in url:
             sys.exit(f"{repository}: submodule {path} is not on GitHub ({url}); exclude it or vendor it")
-        entry = gh(f"repos/{repository}/contents/{path}?ref={commit}")
+        # .gitmodules can list paths the commit no longer has; git ignores those too.
+        try:
+            entry = gh(f"repos/{repository}/contents/{path}?ref={commit}")
+        except subprocess.CalledProcessError:
+            print(f"  {prefix}/{path}: not in this commit, skipped")
+            continue
+        if not isinstance(entry, dict) or entry.get("type") != "submodule":
+            print(f"  {prefix}/{path}: not a submodule in this commit, skipped")
+            continue
         sub_repo = url.rstrip("/").removesuffix(".git").split("github.com")[-1].lstrip("/:")
         add_repository(bundle, sub_repo, entry["sha"], f"{prefix}/{path}", excluded, depth + 1)
         print(f"  {prefix}/{path} @ {entry['sha'][:12]}")
@@ -57,6 +67,10 @@ for core in catalog:
         with tarfile.open(fileobj=output, mode="w:gz") as bundle:
             add_repository(bundle, core["repository"], core["commit"], core["name"],
                            set(core.get("excludeSubmodules", [])))
+            # A cmake core's FetchContent dependencies, built offline from vendor/NAME.
+            for item in core.get("vendor", []):
+                add_repository(bundle, item["repository"], item["commit"],
+                               f"{core['name']}/vendor/{item['name']}", set())
         target.write_bytes(output.getvalue())
     lock[core["name"]] = {"archive": target.name, "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
     print(core["name"], lock[core["name"]]["sha256"][:16])

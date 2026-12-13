@@ -14,17 +14,8 @@
     "--device=all",
     "--socket=pulseaudio",
     "--filesystem=xdg-run/pipewire-0",
-    "--share=network",
-    "--env=OPENLATOR_CORE_PATH=/app/extensions/NonCommercial/Cores"
+    "--share=network"
   ],
-  "add-extensions": {
-    "io.github.nmcmil.OpenLator.Cores.NonCommercial": {
-      "directory": "extensions/NonCommercial",
-      "bundle": true,
-      "no-autodownload": false,
-      "autodelete": true
-    }
-  },
   "cleanup": [
     "/include",
     "/lib/pkgconfig",
@@ -33,32 +24,16 @@
   ],
   "modules": [
     {
-      "name": "openlator-build-support",
+      "name": "openlator-core-catalog",
       "buildsystem": "simple",
       "build-commands": [
-        "install -Dm644 -t /app/lib/openlator-build/CoreAPI/include openlator_core.h",
-        "install -Dm644 -t /app/lib/openlator-build/Libretro openemu_libretro_core.c openemu_libretro_controls.h",
         "install -Dm644 -t /app/lib/openlator-build libretro-cores.json LICENSE",
-        "install -Dm755 -t /app/lib/openlator-build build-core.py",
-        "install -Dm644 io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml /app/extensions/NonCommercial/share/metainfo/io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml",
-        "install -Dm644 LICENSE /app/extensions/NonCommercial/share/licenses/io.github.nmcmil.OpenLator.Cores.NonCommercial/LICENSE"
+        "install -Dm755 -t /app/lib/openlator-build build-core.py"
       ],
       "cleanup": [
         "/lib/openlator-build"
       ],
       "sources": [
-        {
-          "type": "file",
-          "path": "../../Native/CoreAPI/include/openlator_core.h"
-        },
-        {
-          "type": "file",
-          "path": "../../Native/Cores/Libretro/openemu_libretro_core.c"
-        },
-        {
-          "type": "file",
-          "path": "../../Native/Cores/Libretro/openemu_libretro_controls.h"
-        },
         {
           "type": "file",
           "path": "../../Packaging/libretro-cores.json"
@@ -70,15 +45,10 @@
         {
           "type": "file",
           "path": "build-core.py"
-        },
-        {
-          "type": "file",
-          "path": "io.github.nmcmil.OpenLator.Cores.NonCommercial.metainfo.xml"
         }
       ]
     },
     "libretro-cores.json",
-    "libretro-cores-noncommercial.json",
     {
       "name": "core-mgba",
       "buildsystem": "cmake-ninja",
@@ -94,14 +64,46 @@
       "sources": [
         {
           "type": "dir",
-          "path": "../../Native",
-          "dest": "Native"
+          "path": "../../Native/Cores/mGBA",
+          "dest": "Native/Cores/mGBA"
+        },
+        {
+          "type": "dir",
+          "path": "../../Native/CoreAPI",
+          "dest": "Native/CoreAPI"
         },
         {
           "type": "archive",
           "url": "https://github.com/mgba-emu/mgba/archive/refs/tags/0.10.2.tar.gz",
           "sha256": "60afef8fb79ba1f7be565b737bae73c6604a790391c737f291482a7422d675ae",
           "dest": "mgba"
+        }
+      ]
+    },
+    {
+      "name": "openlator-bridge",
+      "buildsystem": "simple",
+      "build-commands": [
+        "install -Dm644 -t /app/lib/openlator-build/CoreAPI/include openlator_core.h openlator_core_log.h",
+        "install -Dm644 -t /app/lib/openlator-build/Libretro openemu_libretro_core.c openemu_libretro_controls.h",
+        "python3 /app/lib/openlator-build/build-core.py bridge /app/share/openlator/Cores"
+      ],
+      "sources": [
+        {
+          "type": "file",
+          "path": "../../Native/CoreAPI/include/openlator_core.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/CoreAPI/include/openlator_core_log.h"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_core.c"
+        },
+        {
+          "type": "file",
+          "path": "../../Native/Cores/Libretro/openemu_libretro_controls.h"
         }
       ]
     },
