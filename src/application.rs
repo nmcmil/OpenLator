@@ -66,6 +66,7 @@ enum Action {
     Play(u64),
     Queue,
     Import,
+    FindGames,
     /// A save state for this game generation; true for the quick save.
     Save(u64, bool),
     Load(u64),
@@ -150,6 +151,8 @@ struct State {
     pending: BTreeMap<(Owner, u64), Action>,
     deferred_imports: VecDeque<ImportBatch>,
     import_ready: bool,
+    /// The games folder is checked once the importer is ready.
+    find_games: bool,
     importing: bool,
     systems: Vec<SystemDefinition>,
     assets: BTreeMap<String, SystemAssets>,
@@ -892,6 +895,12 @@ impl State {
             .any(|action| matches!(action, Action::Artwork | Action::AutoArtwork))
         {
             ("Finding cover art…".into(), true)
+        } else if self
+            .pending
+            .values()
+            .any(|action| matches!(action, Action::FindGames))
+        {
+            ("Checking the games folder…".into(), true)
         } else if self.importing
             || self
                 .pending
@@ -1514,10 +1523,14 @@ impl State {
             Response::Ready(inventory) => match owner {
                 Owner::Library => {
                     let resume = inventory.pending_imports > 0;
+                    self.find_games = inventory.loose;
+                    if let Some(message) = inventory.found.message() {
+                        self.notify(message);
+                    }
                     self.inventory(inventory, ui)?;
                     ui.set_locations(paths)?;
                     self.refresh(ui)?;
-                    if resume {
+                    if resume || self.find_games {
                         self.ensure_importer(ui, paths)?;
                     }
                     while let Some(batch) = self.deferred_imports.pop_front() {
@@ -1535,6 +1548,9 @@ impl State {
                 }
                 Owner::Import => {
                     self.import_ready = true;
+                    if std::mem::take(&mut self.find_games) {
+                        self.submit(Owner::Import, Request::FindGames, Action::FindGames)?;
+                    }
                     if inventory.pending_imports > 0 {
                         self.next_import()?;
                     }
@@ -1548,12 +1564,22 @@ impl State {
                     self.start_artwork(ui, paths)?;
                 }
             }
+            Response::Found(found) => {
+                if let Some(message) = found.message() {
+                    self.notify(message);
+                    self.refresh(ui)?;
+                    self.start_artwork(ui, paths)?;
+                }
+            }
             Response::ArtworkProgress { game, issue } => {
                 if let Some(game) = game {
                     // Missing optional art is represented by the placeholder.
                     // Explicit retry still reports its error to the user.
                     if issue.is_none() {
-                        self.notify("Cover art updated".into());
+                        // An earlier notice that is not shown yet matters more.
+                        if !self.notice_pending {
+                            self.notify("Cover art updated".into());
+                        }
                         self.refresh(ui)?;
                     }
                     if !matches!(self.close, Some(Close::Quit)) {
@@ -5406,6 +5432,153 @@ mod tests {
         eprintln!(
             "Continue sheet: dismiss starts nothing, Start Over plays from the game's own save, Continue loads the quick save"
         );
+        Ok(())
+    }
+
+    /// A start with a game file, a battery save and no record of either.
+    struct RepairDriver {
+        application: Rc<Application>,
+        ui: RefCell<Weak<Ui>>,
+        step: Cell<u32>,
+        mark: Cell<Instant>,
+        report: RefCell<Vec<String>>,
+    }
+    impl RepairDriver {
+        fn go(&self, step: u32) {
+            self.step.set(step);
+            self.mark.set(Instant::now());
+        }
+        fn advance(&self) {
+            let ui = self.ui.borrow().upgrade().unwrap();
+            let state = self.application.state.borrow();
+            let waited = self.mark.get().elapsed();
+            if waited > Duration::from_secs(30) {
+                let step = self.step.get();
+                let line = format!("timed out at step {step}, notice {:?}", state.notice);
+                self.report.borrow_mut().push(line);
+                drop(state);
+                ui.quit();
+                return;
+            }
+            let phase = state.active.as_ref().map(|active| active.phase.clone());
+            let listed = state.loaded == 2 && !state.page_pending;
+            let notice = state.notice.clone();
+            let closed = state.active.is_none() && state.close.is_none();
+            let asking = state.asking_close.is_some();
+            drop(state);
+            match self.step.get() {
+                0 if listed && notice.contains("is back") => {
+                    self.report.borrow_mut().push(notice);
+                    self.go(1);
+                }
+                // Long enough to look at the window.
+                1 if waited > Duration::from_secs(2) => {
+                    let rom = lost(&self.application.config.paths).unwrap();
+                    self.application.post(Event::Play(rom.game_id));
+                    self.go(2);
+                }
+                2 if phase == Some(Phase::Running) && waited > Duration::from_millis(500) => {
+                    self.application.post(Event::CloseGame);
+                    self.go(3);
+                }
+                // "Quick save before closing?": no.
+                3 if asking => {
+                    self.application.post(Event::GameAction {
+                        id: String::new(),
+                        kind: 6,
+                        value: 0,
+                    });
+                    self.go(4);
+                }
+                4 if closed => {
+                    self.go(5);
+                    ui.quit();
+                }
+                _ => {}
+            }
+        }
+    }
+    impl Delegate for RepairDriver {
+        fn event(&self, event: Event) {
+            self.application.event(event);
+        }
+        fn dispatch(&self) {
+            self.application.dispatch();
+            self.advance();
+        }
+        fn poll(&self, time: f64) {
+            self.application.poll(time);
+            self.advance();
+        }
+        fn key_is_bound(&self, key: u32) -> bool {
+            self.application.key_is_bound(key)
+        }
+    }
+    const LOST_ID: &str = "B0000000-0000-4000-8000-000000000000";
+    fn lost(paths: &Paths) -> Option<crate::domain::Rom> {
+        let library = crate::repository::Library::open(&paths.database()).unwrap();
+        library.rom(LOST_ID).unwrap()
+    }
+    #[test]
+    #[ignore = "requires isolated XDG, Xvfb and a session bus; Scripts/test-rust-application.sh"]
+    fn a_lost_game_is_back_in_the_window_with_its_save() -> Result<()> {
+        let config = Config {
+            application_id: "io.github.nmcmil.OpenLator.RepairDiagnostic".into(),
+            audio: false,
+            ..Config::current()?
+        };
+        let paths = config.paths.clone();
+        paths.create()?;
+        let source = paths.data.join("Kept Game.nes");
+        std::fs::write(&source, b"OpenEmu synthetic fixture one; no game code.")?;
+        {
+            let mut library = crate::repository::Library::open(&paths.database())?;
+            library.synchronize_systems(&SystemDefinition::bundled()?)?;
+            let cancel = crate::cancellation::Cancellation::default();
+            let policy = crate::importer::StoragePolicy::Copy;
+            crate::import_queue::enqueue_paths(&library, &[source], None, None, &cancel)?;
+            crate::import_queue::run_next(&mut library, &paths, policy, &cancel)?;
+        }
+        let game = paths
+            .roms()
+            .join("openemu.system.nes/Lost Adventure (USA).nes");
+        std::fs::write(&game, b"OpenEmu synthetic fixture two; no game code.")?;
+        let md5 = crate::hashing::fingerprint(&game, 0)?.md5;
+        let save = paths.battery_saves().join(format!("{LOST_ID}.sav"));
+        std::fs::write(&save, b"progress")?;
+        let label = format!("{{\"romMD5\":\"{md5}\",\"gameID\":null}}");
+        std::fs::write(save.with_extension("json"), label)?;
+        assert!(lost(&paths).is_none());
+
+        let application = Rc::new(Application {
+            config,
+            ui: RefCell::new(Weak::new()),
+            state: RefCell::new(State::default()),
+            events: RefCell::new(VecDeque::new()),
+            touch_since: Cell::new(None),
+            overflow: Cell::new(false),
+        });
+        let driver = Rc::new(RepairDriver {
+            application: application.clone(),
+            ui: RefCell::new(Weak::new()),
+            step: Cell::new(0),
+            mark: Cell::new(Instant::now()),
+            report: RefCell::new(Vec::new()),
+        });
+        let ui = Rc::new(Ui::new(&application.config.application_id, driver.clone())?);
+        driver.ui.replace(Rc::downgrade(&ui));
+        application.ui.replace(Rc::downgrade(&ui));
+        ui.set_poll_interval(16);
+        assert_eq!(application.run(&ui, &["repair".into()])?, 0);
+        assert_eq!(
+            *driver.report.borrow(),
+            ["Lost Adventure was missing from the library and is back"]
+        );
+        assert_eq!(driver.step.get(), 5, "the driver finished");
+        let rom = lost(&paths).unwrap();
+        assert_eq!((rom.play_count, rom.file_path), (1, game));
+        let kept = crate::hardware_save::HardwareSave::for_rom(&paths, &lost(&paths).unwrap());
+        assert!(!kept.load()?.is_empty());
         Ok(())
     }
 }

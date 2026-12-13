@@ -81,6 +81,16 @@
   </branding>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.1" date="2026-12-13">
+      <description>
+        <ul>
+          <li>Fix: Games and save states missing from the library come back</li>
+          <li>Fix: Games on tablets and phones fill the whole screen</li>
+          <li>Fix: An interrupted battery save no longer costs your progress</li>
+        </ul>
+        <p>Some older battery saves may not come back.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-11-28">
       <description>
         <ul>

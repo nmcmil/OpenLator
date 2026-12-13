@@ -81,6 +81,16 @@ pub struct QuickChange {
     pub dropped: Option<SaveState>,
 }
 
+/// Games the person removed. Their files stay, so without this a repair would
+/// bring them back. Beside the numbered schema, like the slots.
+const REMOVED_GAMES: &str = "
+CREATE TABLE IF NOT EXISTS removed_games (
+    md5 TEXT NOT NULL COLLATE NOCASE,
+    file_size INTEGER NOT NULL,
+    removed_at REAL NOT NULL,
+    PRIMARY KEY (md5, file_size)
+);";
+
 /// Slots live beside the numbered schema, not in it, so earlier builds still open
 /// the same library (they ignore the table). Created and filled once, idempotently.
 const SAVE_SLOTS: &str = "
@@ -167,6 +177,8 @@ impl Filter {
 /// thread boundary. WAL permits readers alongside a bounded import worker.
 pub struct Library {
     pub(crate) connection: Connection,
+    /// The folder of the library, which its files are below.
+    root: PathBuf,
 }
 
 impl Library {
@@ -203,6 +215,7 @@ impl Library {
             transaction.commit()?;
         }
         connection.execute_batch(SAVE_SLOTS)?;
+        connection.execute_batch(REMOVED_GAMES)?;
         // Existing save states: each game's newest becomes its quick save; the
         // rest stay reachable with no slot, so a new quick save never drops them.
         let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -222,7 +235,21 @@ impl Library {
             )?;
         }
         transaction.commit()?;
-        Ok(Self { connection })
+        let root = path.parent().unwrap_or(Path::new("")).to_owned();
+        Ok(Self { connection, root })
+    }
+    /// Paths as they are on this device; see `paths::local`.
+    fn here(&self, path: PathBuf) -> PathBuf {
+        crate::paths::local(&self.root, path)
+    }
+    pub(crate) fn rom_here(&self, mut rom: Rom) -> Rom {
+        rom.file_path = self.here(rom.file_path);
+        rom
+    }
+    fn save_here(&self, mut save: SaveState) -> SaveState {
+        save.file_path = self.here(save.file_path);
+        save.preview_path = save.preview_path.map(|path| self.here(path));
+        save
     }
 
     /// Every slot a game's saves fill, by save id.
@@ -252,7 +279,8 @@ impl Library {
                 [rom],
                 read_save,
             )
-            .optional()?)
+            .optional()?
+            .map(|save| self.save_here(save)))
     }
 
     /// Make `save` the game's quick save. The one it replaces becomes the
@@ -295,6 +323,7 @@ impl Library {
             params![rom, save],
         )?;
         transaction.commit()?;
+        change.dropped = change.dropped.map(|save| self.save_here(save));
         Ok(change)
     }
 
@@ -337,7 +366,8 @@ impl Library {
         for system in systems {
             transaction.execute("INSERT INTO systems(id,name,short_name,kind,enabled,extensions_json,player_count,manifest_json,created_at,updated_at)
                 VALUES (?,?,?,?,1,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,short_name=excluded.short_name,kind=excluded.kind,
-                extensions_json=excluded.extensions_json,player_count=excluded.player_count,manifest_json=excluded.manifest_json,updated_at=excluded.updated_at",
+                extensions_json=excluded.extensions_json,player_count=excluded.player_count,manifest_json=excluded.manifest_json,updated_at=excluded.updated_at
+                WHERE manifest_json<>excluded.manifest_json",
                 params![system.id, system.name, system.short_name, system.kind, serde_json::to_string(&system.supported_extensions)?,
                     system.player_count, serde_json::to_string(system)?, now(), now()])?;
         }
@@ -375,6 +405,10 @@ impl Library {
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", params![rom.id, rom.game_id, crate::paths::database_path(&rom.file_path)?,
                 rom.source_path.as_deref().map(crate::paths::database_path).transpose()?, rom.file_name, rom.file_size, rom.md5, rom.crc32,
                 rom.header, rom.serial, rom.archive_file_index, rom.favorite, rom.last_played, rom.play_count, rom.play_time])?;
+        transaction.execute(
+            "DELETE FROM removed_games WHERE md5=? AND file_size=?",
+            params![rom.md5, rom.file_size],
+        )?;
         if let Some(collection) = collection {
             transaction.execute(
                 "INSERT OR IGNORE INTO collection_games(collection_id,game_id) VALUES (?,?)",
@@ -393,14 +427,16 @@ impl Library {
                 params![md5, size],
                 read_rom,
             )
-            .optional()?)
+            .optional()?
+            .map(|rom| self.rom_here(rom)))
     }
 
     pub fn rom(&self, id: &str) -> Result<Option<Rom>> {
         Ok(self
             .connection
             .query_row("SELECT * FROM roms WHERE id=?", [id], read_rom)
-            .optional()?)
+            .optional()?
+            .map(|rom| self.rom_here(rom)))
     }
     /// The game file moved: point the ROM at its new absolute path.
     pub fn relocate_rom(&self, id: &str, path: &Path) -> Result<()> {
@@ -423,7 +459,8 @@ impl Library {
                 [id],
                 read_rom,
             )
-            .optional()?)
+            .optional()?
+            .map(|rom| self.rom_here(rom)))
     }
 
     pub fn games(&self, filter: &Filter, limit: u32, offset: u64) -> Result<Vec<Game>> {
@@ -605,8 +642,14 @@ impl Library {
     }
     pub fn remove_game(&self, game: &str) -> Result<()> {
         // Removing a database record must never delete a user's ROM.
-        self.connection
-            .execute("DELETE FROM games WHERE id=?", [game])?;
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute(
+            "INSERT OR REPLACE INTO removed_games(md5,file_size,removed_at)
+             SELECT md5,file_size,? FROM roms WHERE game_id=?",
+            params![now(), game],
+        )?;
+        transaction.execute("DELETE FROM games WHERE id=?", [game])?;
+        transaction.commit()?;
         Ok(())
     }
     pub fn record_play(&self, rom: &str) -> Result<()> {
@@ -631,9 +674,7 @@ impl Library {
     }
 
     pub fn insert_save(&self, state: &SaveState) -> Result<()> {
-        self.connection.execute("INSERT INTO save_states(id,rom_id,core_identifier,core_version,file_path,name,timestamp,user_description,preview_path) VALUES (?,?,?,?,?,?,?,?,?)",
-            params![state.id,state.rom_id,state.core_identifier,state.core_version,crate::paths::database_path(&state.file_path)?,state.name,state.timestamp,state.user_description,state.preview_path.as_deref().map(crate::paths::database_path).transpose()?])?;
-        Ok(())
+        insert_save(&self.connection, state)
     }
 
     pub fn saves(&self, rom: Option<&str>) -> Result<Vec<SaveState>> {
@@ -641,7 +682,7 @@ impl Library {
             "SELECT * FROM save_states WHERE (? IS NULL OR rom_id=?) ORDER BY timestamp DESC",
         )?;
         Ok(statement
-            .query_map(params![rom, rom], read_save)?
+            .query_map(params![rom, rom], |r| Ok(self.save_here(read_save(r)?)))?
             .collect::<rusqlite::Result<_>>()?)
     }
 
@@ -653,7 +694,7 @@ impl Library {
         let rows = query
             .query_map(params![limit.min(256), offset], |r| {
                 Ok(SavedSession {
-                    state: read_save(r)?,
+                    state: self.save_here(read_save(r)?),
                     game_id: read_id(r, "saved_game_id")?,
                     title: r.get("saved_title")?,
                     system_id: r.get("saved_system")?,
@@ -671,7 +712,8 @@ impl Library {
         Ok(self
             .connection
             .query_row("SELECT * FROM save_states WHERE id=?", [id], read_save)
-            .optional()?)
+            .optional()?
+            .map(|save| self.save_here(save)))
     }
     pub fn insert_screenshot(&self, screenshot: &Screenshot) -> Result<()> {
         self.connection.execute("INSERT INTO screenshots(id,rom_id,file_path,name,timestamp,user_description) VALUES (?,?,?,?,?,?)",
@@ -692,7 +734,7 @@ impl Library {
                     Ok(Screenshot {
                         id: row.get("id")?,
                         rom_id: row.get("rom_id")?,
-                        file_path: PathBuf::from(row.get::<_, String>("file_path")?),
+                        file_path: self.here(row.get::<_, String>("file_path")?.into()),
                         name: row.get("name")?,
                         timestamp: row.get("timestamp")?,
                         user_description: row.get("user_description")?,
@@ -717,7 +759,7 @@ impl Library {
                     shot: Screenshot {
                         id: r.get("id")?,
                         rom_id: r.get("rom_id")?,
-                        file_path: PathBuf::from(r.get::<_, String>("file_path")?),
+                        file_path: self.here(r.get::<_, String>("file_path")?.into()),
                         name: r.get("name")?,
                         timestamp: r.get("timestamp")?,
                         user_description: r.get("user_description")?,
@@ -734,13 +776,15 @@ impl Library {
     /// dropped. Returns how many records changed.
     pub fn reconcile_screenshots(&self, folder: &Path) -> Result<usize> {
         let mut changed = 0;
-        let known: Vec<(String, String)> = self
+        let known: Vec<(String, PathBuf)> = self
             .connection
             .prepare("SELECT id,file_path FROM screenshots")?
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map([], |r| {
+                Ok((r.get(0)?, self.here(r.get::<_, String>(1)?.into())))
+            })?
             .collect::<rusqlite::Result<_>>()?;
         for (id, path) in &known {
-            if !Path::new(path).exists() {
+            if !path.exists() {
                 changed += self
                     .connection
                     .execute("DELETE FROM screenshots WHERE id=?", [id])?;
@@ -751,8 +795,8 @@ impl Library {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(changed),
             Err(error) => return Err(error.into()),
         };
-        let recorded: std::collections::HashSet<&str> =
-            known.iter().map(|(_, path)| path.as_str()).collect();
+        let recorded: std::collections::HashSet<&Path> =
+            known.iter().map(|(_, path)| path.as_path()).collect();
         for entry in entries {
             let entry = entry?;
             let path = entry.path();
@@ -764,10 +808,7 @@ impl Library {
             {
                 continue;
             }
-            let Ok(text) = crate::paths::database_path(&path) else {
-                continue;
-            };
-            if recorded.contains(text) {
+            if crate::paths::database_path(&path).is_err() || recorded.contains(path.as_path()) {
                 continue;
             }
             // Captures are named by their id; keep it when the name is one.
@@ -871,6 +912,13 @@ impl Library {
     }
 }
 
+/// One that is recorded already is left as it is: an error would make the caller
+/// take back a save that is complete on disk.
+pub(crate) fn insert_save(connection: &Connection, state: &SaveState) -> Result<()> {
+    connection.execute("INSERT INTO save_states(id,rom_id,core_identifier,core_version,file_path,name,timestamp,user_description,preview_path) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+            params![state.id,state.rom_id,state.core_identifier,state.core_version,crate::paths::database_path(&state.file_path)?,state.name,state.timestamp,state.user_description,state.preview_path.as_deref().map(crate::paths::database_path).transpose()?])?;
+    Ok(())
+}
 fn read_id(row: &Row<'_>, column: &str) -> rusqlite::Result<String> {
     let value: String = row.get(column)?;
     uuid::Uuid::parse_str(&value).map_err(|e| {
@@ -912,7 +960,7 @@ fn read_save(r: &Row<'_>) -> rusqlite::Result<SaveState> {
             .map(PathBuf::from),
     })
 }
-fn read_rom(row: &Row<'_>) -> rusqlite::Result<Rom> {
+pub(crate) fn read_rom(row: &Row<'_>) -> rusqlite::Result<Rom> {
     Ok(Rom {
         id: read_id(row, "id")?,
         game_id: read_id(row, "game_id")?,

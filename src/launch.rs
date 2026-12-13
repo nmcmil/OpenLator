@@ -57,6 +57,13 @@ pub enum ArchiveProblem {
 
 /// Files a disc sheet lists that are not in its folder (names as the sheet writes them).
 pub fn missing_tracks(sheet: &Path) -> Result<Vec<String>> {
+    let folder = sheet.parent().unwrap_or(Path::new("."));
+    let mut missing = tracks(sheet)?;
+    missing.retain(|name| !folder.join(name).is_file());
+    Ok(missing)
+}
+/// Files a disc sheet lists, each once; none for any other file.
+pub(crate) fn tracks(sheet: &Path) -> Result<Vec<String>> {
     let extension = extension(sheet);
     if !matches!(extension.as_str(), "cue" | "gdi" | "m3u") {
         return Ok(Vec::new());
@@ -66,8 +73,7 @@ pub fn missing_tracks(sheet: &Path) -> Result<Vec<String>> {
         .take(1024 * 1024)
         .read_to_end(&mut bytes)?;
     let text = String::from_utf8_lossy(&bytes);
-    let folder = sheet.parent().unwrap_or(Path::new("."));
-    let mut missing = Vec::new();
+    let mut tracks = Vec::new();
     for line in text.lines().map(str::trim) {
         let name = match extension.as_str() {
             "cue" if line.len() > 5 && line[..5].eq_ignore_ascii_case("FILE ") => {
@@ -83,13 +89,12 @@ pub fn missing_tracks(sheet: &Path) -> Result<Vec<String>> {
             _ => None,
         };
         if let Some(name) = name.filter(|n| !n.is_empty()) {
-            let path = folder.join(&name);
-            if !path.is_file() && !missing.contains(&name) {
-                missing.push(name);
+            if !tracks.contains(&name) {
+                tracks.push(name);
             }
         }
     }
-    Ok(missing)
+    Ok(tracks)
 }
 
 fn quoted_or_word(text: &str) -> Option<String> {

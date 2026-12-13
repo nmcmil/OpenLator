@@ -269,16 +269,25 @@ pub fn create_save_with_preview(
     result
 }
 
-pub fn load_save(state: &SaveState, core: &str) -> Result<Vec<u8>> {
+/// What a save state's own file says about it.
+pub(crate) fn manifest(bundle: &Path) -> Result<Manifest> {
     let mut encoded = Vec::new();
-    File::open(state.file_path.join("Info.json"))?
+    File::open(bundle.join("Info.json"))?
         .take(64 * 1024 + 1)
         .read_to_end(&mut encoded)?;
     if encoded.len() > 64 * 1024 {
         return Err(invalid("Save-state manifest is too large."));
     }
-    let manifest: Manifest = serde_json::from_slice(&encoded)?;
-    if manifest.format_version != 1 || manifest.id != state.id || manifest.rom_id != state.rom_id {
+    Ok(serde_json::from_slice(&encoded)?)
+}
+
+/// `md5` is the game's: a state that was put back carries the id the game had in
+/// another library.
+pub fn load_save(state: &SaveState, md5: &str, core: &str) -> Result<Vec<u8>> {
+    let manifest = manifest(&state.file_path)?;
+    let same = manifest.rom_id == state.rom_id
+        || !md5.is_empty() && manifest.rom_md5.eq_ignore_ascii_case(md5);
+    if manifest.format_version != 1 || manifest.id != state.id || !same {
         return Err(invalid("Save-state bundle is incomplete or incompatible."));
     }
     if manifest.core_identifier != core {
@@ -437,10 +446,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            load_save(&state, "org.openemu.test-pattern").unwrap(),
+            load_save(&state, "", "org.openemu.test-pattern").unwrap(),
             vec![1, 2, 3, 4]
         );
-        assert!(load_save(&state, "org.openemu.mGBA").is_err());
+        assert!(load_save(&state, "", "org.openemu.mGBA").is_err());
         assert!(state.file_path.join("Info.json").is_file());
         assert!(state.file_path.join("State").is_file());
         assert_eq!(

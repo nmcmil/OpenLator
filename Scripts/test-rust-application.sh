@@ -39,3 +39,16 @@ env XDG_DATA_HOME="$pads/data" XDG_CONFIG_HOME="$pads/config" \
     cargo test --offline --locked --features native-ui --lib \
         application::tests::controllers_hot_plug_mid_game_with_virtual_pads \
         -- --ignored --exact --nocapture --test-threads=1
+# A game file and its save without a record: back in the window, and playable.
+repair=$(mktemp -d "$DEV_ARTIFACT_DIR/rust-repair.XXXXXXXX")
+mkdir -p "$repair/data/openlator" "$repair/config" "$repair/cache" "$repair/runtime"
+chmod 700 "$repair/runtime"
+cp -r "$profile/data/openlator/Cores" "$repair/data/openlator/"
+env XDG_DATA_HOME="$repair/data" XDG_CONFIG_HOME="$repair/config" \
+    XDG_CACHE_HOME="$repair/cache" XDG_RUNTIME_DIR="$repair/runtime" \
+    G_DEBUG=fatal-criticals GTK_A11Y=none LIBGL_ALWAYS_SOFTWARE=1 \
+    GDK_BACKEND=x11 GSK_RENDERER=cairo GDK_DEBUG=no-portals \
+    timeout 60s xvfb-run -a ${XVFB_ARGS:+-s "$XVFB_ARGS"} dbus-run-session -- \
+    cargo test --offline --locked --features native-ui --lib \
+        application::tests::a_lost_game_is_back_in_the_window_with_its_save \
+        -- --ignored --exact --nocapture --test-threads=1

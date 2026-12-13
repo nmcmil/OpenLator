@@ -455,8 +455,7 @@ fn set_phase(shared: &Shared, phase: Phase) {
 struct Battery {
     last: Vec<u8>,
     checked: Instant,
-    writer: Option<mpsc::Sender<Vec<u8>>>,
-    thread: Option<JoinHandle<()>>,
+    writer: BatteryWriter,
 }
 impl Battery {
     fn start(store: HardwareSave, core: &mut Instance) -> Result<Option<Self>> {
@@ -471,33 +470,21 @@ impl Battery {
             core.write_hardware_save(&bytes)?;
         }
         let last = core.read_hardware_save()?.unwrap_or_default();
-        let (writer, receiver) = mpsc::channel::<Vec<u8>>();
-        let thread = thread::Builder::new()
-            .name("openemu-battery".into())
-            .spawn(move || {
-                for bytes in receiver {
-                    if let Err(error) = store.persist(&bytes) {
-                        eprintln!("OpenLator: the game's save could not be written: {error}");
-                    }
-                }
-            })?;
+        let writer = BatteryWriter::start(store)?;
         Ok(Some(Self {
             last,
             checked: Instant::now(),
-            writer: Some(writer),
-            thread: Some(thread),
+            writer,
         }))
     }
     fn flush(&mut self, core: &mut Instance) {
         self.checked = Instant::now();
         match core.read_hardware_save() {
             Ok(Some(bytes)) if !bytes.is_empty() && bytes != self.last => {
-                if let Some(writer) = &self.writer {
-                    let _ = writer.send(bytes.clone());
-                }
+                self.writer.write(bytes.clone());
                 self.last = bytes;
             }
-            Ok(_) => {}
+            Ok(_) => self.writer.again(),
             Err(error) => eprintln!("OpenLator: the game's save could not be read: {error}"),
         }
     }
@@ -505,9 +492,55 @@ impl Battery {
         self.checked.elapsed() >= HARDWARE_FLUSH
     }
 }
-impl Drop for Battery {
+
+/// Writes saves on its own thread. One that fails stays in hand and is tried
+/// again at the next flush, and once more at the end.
+struct BatteryWriter {
+    /// `None` asks for what failed before.
+    sender: Option<mpsc::Sender<Option<Vec<u8>>>>,
+    thread: Option<thread::JoinHandle<()>>,
+}
+impl BatteryWriter {
+    fn start(store: HardwareSave) -> Result<Self> {
+        let (sender, receiver) = mpsc::channel::<Option<Vec<u8>>>();
+        let thread = thread::Builder::new()
+            .name("openemu-battery".into())
+            .spawn(move || {
+                let mut unwritten = None;
+                let write = |unwritten: &mut Option<Vec<u8>>| {
+                    let result = unwritten.as_ref().map(|bytes| store.persist(bytes));
+                    match result {
+                        Some(Err(error)) => {
+                            eprintln!("OpenLator: the game's save could not be written: {error}");
+                        }
+                        _ => *unwritten = None,
+                    }
+                };
+                for bytes in receiver {
+                    unwritten = bytes.or(unwritten);
+                    write(&mut unwritten);
+                }
+                write(&mut unwritten);
+            })?;
+        Ok(Self {
+            sender: Some(sender),
+            thread: Some(thread),
+        })
+    }
+    fn write(&self, bytes: Vec<u8>) {
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(Some(bytes));
+        }
+    }
+    fn again(&self) {
+        if let Some(sender) = &self.sender {
+            let _ = sender.send(None);
+        }
+    }
+}
+impl Drop for BatteryWriter {
     fn drop(&mut self) {
-        drop(self.writer.take());
+        drop(self.sender.take());
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -868,5 +901,46 @@ mod tests {
         assert_eq!(inbox.inputs[&(0, "A".into())], 0.0);
         // The overwritten press is kept: the core still sees the tap.
         assert_eq!(inbox.taps[&(0, "A".into())], 1.0);
+    }
+}
+
+#[cfg(test)]
+mod battery_tests {
+    use super::*;
+    use std::time::Duration;
+
+    /// Until the writer is idle the file may lag.
+    fn arrives(path: &std::path::Path, bytes: &[u8]) -> bool {
+        (0..200).any(|_| {
+            thread::sleep(Duration::from_millis(10));
+            std::fs::read(path).is_ok_and(|there| there == bytes)
+        })
+    }
+
+    #[test]
+    fn a_failed_write_is_tried_again_at_the_next_flush_and_at_the_end() {
+        let folder = std::env::temp_dir().join(format!("openemu-battery-{}", crate::new_id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for at_the_end in [false, true] {
+            let blocked = folder.join(format!("saves-{at_the_end}"));
+            let slot = blocked.join("a.sav");
+            // A file in the place of the folder: no write can work.
+            std::fs::write(&blocked, b"").unwrap();
+            let store = HardwareSave::new(slot.clone(), &folder.join("a.rom"));
+            let writer = BatteryWriter::start(store).unwrap();
+            writer.write(b"progress".to_vec());
+            writer.again();
+            thread::sleep(Duration::from_millis(100));
+            std::fs::remove_file(&blocked).unwrap();
+            std::fs::create_dir(&blocked).unwrap();
+            if at_the_end {
+                drop(writer);
+                assert_eq!(std::fs::read(&slot).unwrap(), b"progress");
+            } else {
+                writer.again();
+                assert!(arrives(&slot, b"progress"));
+            }
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

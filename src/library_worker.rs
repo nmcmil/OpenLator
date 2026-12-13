@@ -11,9 +11,11 @@ use crate::{
     importer::StoragePolicy,
     invalid,
     paths::Paths,
+    repair::Found,
     repository::{Filter, GameSummary, Library},
     state,
 };
+
 use std::{
     collections::BTreeMap,
     path::PathBuf,
@@ -50,6 +52,8 @@ pub enum Request {
     RunNextImport {
         policy: StoragePolicy,
     },
+    /// Put game files back that are in the games folder but not in the library.
+    FindGames,
     #[cfg(feature = "native-ui")]
     SaveState(Box<SaveJob>),
     LoadState {
@@ -183,6 +187,10 @@ pub struct Inventory {
     pub cores: Vec<InstalledCore>,
     pub settings: Settings,
     pub pending_imports: u64,
+    /// Saves that were put back before this reply.
+    pub found: Found,
+    /// The games folder has files that may be lost games (`Request::FindGames`).
+    pub loose: bool,
     pub assets: BTreeMap<String, crate::assets::SystemAssets>,
 }
 pub struct BiosEntry {
@@ -270,6 +278,7 @@ pub enum Response {
     },
     Queued(u64),
     ImportProgress(crate::import_queue::Progress),
+    Found(Found),
     StateSaved {
         state: SaveState,
         /// It replaced an earlier quick save, which is now the previous one.
@@ -350,8 +359,18 @@ impl Worker {
                     Some(library.connection.get_interrupt_handle());
                 let systems = SystemDefinition::bundled()?;
                 library.synchronize_systems(&systems)?;
+                let (mut found, mut loose) = (Found::default(), false);
                 if recover {
                     library.recover_imports()?;
+                    // A library that cannot be repaired still opens.
+                    let mut repair = || -> Result<()> {
+                        found = crate::repair::saves(&mut library, &paths)?;
+                        loose = crate::repair::needed(&library, &paths)?;
+                        Ok(())
+                    };
+                    if let Err(error) = repair() {
+                        eprintln!("openlator: the library was not checked: {error}");
+                    }
                 }
                 let cores = core_registry::scan(&paths)?;
                 cancel.check()?;
@@ -364,6 +383,8 @@ impl Worker {
                         cores,
                         settings: settings(&paths, &cancel)?,
                         pending_imports,
+                        found,
+                        loose,
                         assets,
                     },
                 ))
@@ -698,6 +719,9 @@ fn execute(
         Request::RunNextImport { policy } => Ok(Response::ImportProgress(
             crate::import_queue::run_next(library, paths, policy, cancel)?,
         )),
+        Request::FindGames => Ok(Response::Found(crate::repair::games(
+            library, paths, cancel,
+        )?)),
         #[cfg(feature = "native-ui")]
         Request::SaveState(job) => {
             let content = state::SaveContent {
@@ -734,7 +758,8 @@ fn execute(
             if saved.rom_id != rom {
                 return Err(invalid("This save state belongs to a different game."));
             }
-            let bytes = state::load_save(&saved, &core)?;
+            let md5 = library.rom(&rom)?.map(|rom| rom.md5).unwrap_or_default();
+            let bytes = state::load_save(&saved, &md5, &core)?;
             cancel.check()?;
             Ok(Response::StateLoaded(bytes))
         }

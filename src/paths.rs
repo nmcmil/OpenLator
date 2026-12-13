@@ -79,6 +79,10 @@ impl Paths {
     pub fn screenshots(&self) -> PathBuf {
         self.data.join("Screenshots")
     }
+    /// Copies of the library, each made before a repair changed it.
+    pub fn library_copies(&self) -> PathBuf {
+        self.data.join("Library Copies")
+    }
     pub fn bios(&self) -> PathBuf {
         self.data.join("BIOS")
     }
@@ -110,6 +114,30 @@ impl Paths {
             std::fs::create_dir_all(self.data.join(name))?;
         }
         Ok(())
+    }
+}
+
+/// Where a stored path is on this device. The library keeps full paths, so one
+/// from a device with another home folder names files that are here, in the same
+/// place below the profile.
+pub(crate) fn local(root: &Path, stored: PathBuf) -> PathBuf {
+    if stored.starts_with(root) || stored.exists() {
+        return stored;
+    }
+    let parts: Vec<_> = stored.components().collect();
+    let folders = ["ROMs", "Save States", "Screenshots"];
+    let below = parts.windows(2).rposition(|pair| {
+        pair[0].as_os_str() == PROFILE && folders.iter().any(|f| pair[1].as_os_str() == *f)
+    });
+    let Some(below) = below.map(|at| &parts[at + 1..]) else {
+        return stored;
+    };
+    let plain = |part: &std::path::Component| matches!(part, std::path::Component::Normal(_));
+    let here = root.join(below.iter().collect::<PathBuf>());
+    if below.iter().all(plain) && here.exists() {
+        here
+    } else {
+        stored
     }
 }
 

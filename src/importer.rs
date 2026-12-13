@@ -261,18 +261,7 @@ impl Importer<'_> {
             play_count: 0,
             play_time: 0.0,
         };
-        // Match the recovered local-catalog behavior while keeping network
-        // transfers an explicit artwork action. Malformed/missing catalogs
-        // cannot prevent a safe import; cancellation still aborts publication.
-        if let Ok(provider) = crate::metadata::Provider::open(
-            &self.paths.data.join("Metadata/openvgdb.sqlite"),
-            cancellation,
-        ) {
-            if let Ok(Some(metadata)) = provider.lookup(&system.id, &rom, cancellation) {
-                game.title = metadata.title;
-                game.game_description = metadata.description;
-            }
-        }
+        describe(self.paths, &mut game, &rom, cancellation);
         cancellation.check()?;
         self.library.insert_game(&game, &rom, collection)?;
         // Only a successfully committed record transfers ownership to the library.
@@ -280,6 +269,25 @@ impl Importer<'_> {
             file.1 = false;
         }
         Ok(Outcome::Imported(game, rom))
+    }
+}
+
+/// Title and description from the local catalogue. Match the recovered
+/// local-catalog behavior while keeping network transfers an explicit artwork
+/// action. Malformed/missing catalogs cannot prevent a safe import; cancellation
+/// still aborts publication.
+pub(crate) fn describe(
+    paths: &Paths,
+    game: &mut Game,
+    rom: &Rom,
+    cancellation: &crate::cancellation::Cancellation,
+) {
+    let catalogue = paths.data.join("Metadata/openvgdb.sqlite");
+    if let Ok(provider) = crate::metadata::Provider::open(&catalogue, cancellation) {
+        if let Ok(Some(metadata)) = provider.lookup(&game.system_id, rom, cancellation) {
+            game.title = metadata.title;
+            game.game_description = metadata.description;
+        }
     }
 }
 
@@ -383,7 +391,7 @@ fn file_name(path: &Path) -> Result<&str> {
         .filter(|s| !s.is_empty())
         .ok_or_else(|| invalid("The game filename must be valid UTF-8."))
 }
-fn display_name(name: &str) -> String {
+pub(crate) fn display_name(name: &str) -> String {
     let stem = Path::new(name)
         .file_stem()
         .and_then(|s| s.to_str())

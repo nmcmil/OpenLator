@@ -15,6 +15,7 @@ pub mod launch;
 pub mod library_worker;
 pub mod metadata;
 pub mod paths;
+pub mod repair;
 pub mod repository;
 #[cfg(feature = "native-ui")]
 pub mod skins;

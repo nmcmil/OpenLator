@@ -190,6 +190,7 @@ struct OELinuxUI {
     GtkWidget *stage_overlay;
     GtkWidget *stage;
     gboolean stage_shown;
+    gboolean play_fullscreened; /* the game window went full screen for play and leaves it after */
     gboolean skin_set;
     gboolean skin_clear_pending;
     guint64 skin_generation;
@@ -473,6 +474,7 @@ static GtkWidget *oe_player_host(OELinuxUI *ui);
 static gboolean oe_is_player_window(OELinuxUI *ui, GtkWindow *window);
 static void oe_stage_show(OELinuxUI *ui);
 static void oe_stage_hide(OELinuxUI *ui);
+static void oe_play_posture_changed(GObject *context, GParamSpec *property, gpointer data);
 
 static void oe_linux_ui_refresh_settings_page(OELinuxUI *ui,const char *name);
 static void oe_linux_ui_preference_changed(GObject *,GParamSpec *,gpointer);
@@ -6381,6 +6383,55 @@ static void oe_linux_ui_player_motion(
     oe_linux_ui_player_reveal_hud(ui);
 }
 
+/* Tablet and phone play full screen. The posture is read live: in a sandbox the
+ * shell's answer arrives through the Settings portal after start-up, and a tablet
+ * can turn into a laptop while a game runs. */
+static gboolean oe_handheld_posture(OELinuxUI *ui) {
+    if (ui->fullscreen_mobile) return TRUE;
+    const char *experience = ui->tv_context != NULL ? luma_context_get_experience(ui->tv_context) : NULL;
+    return g_strcmp0(experience, "tablet") == 0 || g_strcmp0(experience, "mobile") == 0;
+}
+/* Full screen, the window drops the kit's tablet frame (top band, gutter, island
+ * corners) and the phone status inset: the picture runs to the screen edges. */
+static void oe_window_drop_frame(GtkWidget *window, gboolean full) {
+    if (!LUMA_IS_APPLICATION_WINDOW(window)) return;
+    luma_application_window_set_edge_to_edge(LUMA_APPLICATION_WINDOW(window), full);
+    luma_application_window_set_phone_bleed(LUMA_APPLICATION_WINDOW(window), full);
+}
+/* Full screen for play. A runtime with set_immersive (LumaUI C level 21) also hides
+ * the shell's status and home bars; older ones take plain full screen, which the
+ * shell already gives the whole output. Looked up at run time, like the shape lock. */
+static void oe_window_set_play_full(GtkWindow *window, gboolean full) {
+    static void (*immersive)(LumaApplicationWindow *, gboolean) = NULL;
+    static gsize resolved = 0;
+    if (g_once_init_enter(&resolved)) {
+        immersive = (void (*)(LumaApplicationWindow *, gboolean))dlsym(RTLD_DEFAULT, "luma_application_window_set_immersive");
+        g_once_init_leave(&resolved, 1);
+    }
+    if (immersive != NULL && LUMA_IS_APPLICATION_WINDOW(window)) immersive(LUMA_APPLICATION_WINDOW(window), full);
+    else if (full) gtk_window_fullscreen(window);
+    else gtk_window_unfullscreen(window);
+}
+/* The window that shows the game: the player window, or on a phone the library
+ * window under its stage. A TV keeps its own full screen. */
+static void oe_play_fullscreen_sync(OELinuxUI *ui) {
+    GtkWindow *window = ui->player_window != NULL ? GTK_WINDOW(ui->player_window)
+                      : ui->stage != NULL && ui->window != NULL ? GTK_WINDOW(ui->window) : NULL;
+    if (window == NULL || oe_tv_get_active(ui->tv)) return;
+    const gboolean want = ui->showing_game && oe_handheld_posture(ui);
+    if (want && !gtk_window_is_fullscreen(window)) {
+        ui->play_fullscreened = TRUE;
+        oe_window_set_play_full(window, TRUE);
+    } else if (!want && ui->play_fullscreened) {
+        ui->play_fullscreened = FALSE;
+        oe_window_set_play_full(window, FALSE);
+    }
+}
+static void oe_play_posture_changed(GObject *context, GParamSpec *property, gpointer data) {
+    (void)context;
+    (void)property;
+    oe_play_fullscreen_sync(data);
+}
 static void oe_linux_ui_player_fullscreen(GtkButton *button, gpointer user_data) {
     OELinuxUI *ui = user_data;
     (void)button;
@@ -6399,6 +6450,8 @@ static void oe_linux_ui_player_fullscreen_changed(GObject *window, GParamSpec *p
     if (toolbar != NULL) adw_toolbar_view_set_reveal_top_bars(ADW_TOOLBAR_VIEW(toolbar), !full);
     if (full) gtk_widget_add_css_class(GTK_WIDGET(window), "openemu-fullscreen");
     else gtk_widget_remove_css_class(GTK_WIDGET(window), "openemu-fullscreen");
+    oe_window_drop_frame(GTK_WIDGET(window), full);
+    if (!full) ui->play_fullscreened = FALSE;
     if (ui->player_fit != NULL) gtk_widget_queue_resize(ui->player_fit);
     if (ui->player_fullscreen_button != NULL) {
         gtk_button_set_child(GTK_BUTTON(ui->player_fullscreen_button), luma_ui_icon_new(full ? OE_FULLSCREEN_EXIT_GLYPH : OE_FULLSCREEN_GLYPH));
@@ -7486,6 +7539,8 @@ static void oe_linux_ui_build_window(OELinuxUI *ui) {
     ui->window = GTK_APPLICATION_WINDOW(window);
     ui->luma_window = LUMA_APPLICATION_WINDOW(window);
     ui->tv_context = context; /* the TV stage follows its posture */
+    g_signal_connect(context, "notify::experience", G_CALLBACK(oe_play_posture_changed), ui);
+    g_signal_connect(context, "notify::presentation", G_CALLBACK(oe_play_posture_changed), ui);
     GtkWidget *root = luma_island_new(GTK_ORIENTATION_VERTICAL);
     oe_linux_ui_build_sidebar(ui);
     luma_application_window_set_frame(ui->luma_window, GTK_WIDGET(ui->navigation), root);
@@ -7754,6 +7809,7 @@ static void oe_linux_ui_apply_page(OELinuxUI *ui, gboolean game, const char *tit
         oe_stage_hide(ui);
         if (ui->window!=NULL) gtk_window_present(GTK_WINDOW(ui->window));
     } else if (ui->stage != NULL) oe_stage_show(ui);
+    oe_play_fullscreen_sync(ui);
     if (ui->player_window != NULL) {
         const char *subtitle = ui->game_subtitle != NULL ? ui->game_subtitle : ui->game_title;
         luma_application_window_set_identity(ui->player_window, "OpenLator", subtitle,
